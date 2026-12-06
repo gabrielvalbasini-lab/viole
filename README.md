@@ -53,6 +53,9 @@ viaja del centro a su sitio en la cabecera mientras aparecen por partes la fecha
 pestañas. Dura unos 5 segundos, se salta tocando la pantalla, solo se ve una vez cada vez que se abre la app y no aparece si el móvil
 tiene activado reducir movimiento.
 
+Cuatro pestañas en la barra de abajo: Hoy, Mi armario (añadir y editar prendas), Favoritos y Ajustes (aspecto
+automático, claro u oscuro, planes y copia de seguridad).
+
 Pantalla Hoy: los planes en una fila que se desliza, el outfit en fichas del mismo tamaño, tres por fila; el tiempo
 en una línea con un enlace Cambiar que abre el ajuste; Me gusta, No me gusta y Otra propuesta como botones con
 icono, y Me lo pongo hoy como único botón principal. Las prendas aparecen con una pequeña animación al cambiar de
@@ -119,7 +122,7 @@ con Chrome sale además un botón Instalar. El service worker no la guarda: siem
 Importante en iPhone: instalarla en la pantalla de inicio no es opcional en la práctica. Safari puede
 borrar los datos de una web que no se ha abierto en 7 días; las apps añadidas a la pantalla de inicio
 quedan fuera de esa limpieza. Aun así, conviene guardar una copia de vez en cuando
-(**Mi armario > Copia de seguridad > Guardar copia**). En iPhone el archivo va a la app Archivos,
+(**Ajustes > Copia de seguridad > Guardar copia**). En iPhone el archivo va a la app Archivos,
 carpeta Descargas; en Android, a Descargas. Para recuperarla, **Recuperar copia** y elegir el archivo.
 
 ## Actualizar la app ya instalada
@@ -132,7 +135,7 @@ que se abre la app. Si cambias la lista de archivos de `app/sw.js`, sube tambié
 * **Tiempo:** sensación térmica por horas de 8:00 a 22:00 de hoy. La media decide el nivel de abrigo; la
   mínima decide la chaqueta. Lluvia si la probabilidad máxima del tramo llega al 50 %. Coordenadas
   redondeadas a 2 decimales. Sin conexión usa la previsión guardada del mismo día y dice a qué hora se obtuvo.
-* **Planes:** Casual, Trabajo, Elegante y Deporte de serie. En **Mi armario > Planes** se pueden renombrar
+* **Planes:** Casual, Trabajo, Elegante y Deporte de serie. En **Ajustes > Planes** (o con Editar en la fila de planes de Hoy) se pueden renombrar
   (por ejemplo Trabajo por Uni), añadir hasta 8 o quitar. Al quitar uno, las prendas que solo servían para él
   pasan al primer plan de la lista. Los planes viajan en la copia de seguridad.
 * **Outfit:** 500 combinaciones al azar puntuadas con las reglas del prototipo (abrigo necesario
@@ -141,7 +144,7 @@ que se abre la app. Si cambias la lista de archivos de `app/sw.js`, sube tambié
 * **Capas:** parte de arriba o vestido; encima, un jersey o sudadera; encima, una chaqueta o abrigo. Según la
   mínima del día: por debajo de 14 grados, jersey y chaqueta (por debajo de 8, un abrigo de nivel Abrigada);
   de 14 a 19, una sola capa; desde 20, ninguna (salvo chaqueta si llueve).
-* **Favoritos:** se guardan desde Hoy con el botón Guardar o se crean a mano en **Mi armario > Favoritos**
+* **Favoritos:** se guardan desde Hoy con el botón Guardar o se crean a mano en la pestaña **Favoritos**
   (una prenda de cada tipo: parte de arriba y de abajo o vestido, calzado y, si quieres, jersey y abrigo). Hasta
   60. Entran en las combinaciones con 3 puntos de más; si el día pide más abrigo, se prueba el favorito con una
   capa más (2 puntos de más). Siguen contando el tiempo, el plan y lo usado en los últimos días, así que no salen

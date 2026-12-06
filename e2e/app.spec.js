@@ -161,7 +161,9 @@ test('planes: renombrar, añadir y quitar', async ({ page }) => {
   await page.click('#planList [data-del="deporte"]');
   await expect(page.locator('#toast')).toContainText(/Deporte quitado\. \d prendas? pasan? a Casual\./);
   await expect(page.locator('#planList .plan-row')).toHaveCount(4);
+  await expect(page.locator('#tabSettings')).toHaveAttribute('aria-selected', 'true');
   // El formulario de prenda y la pestaña Hoy usan los nombres nuevos.
+  await page.click('#tabCloset');
   await page.click('#grid [aria-label="Editar Camiseta blanca"]');
   await expect(page.locator('#fOcc .chip')).toHaveText(['Casual', 'Uni', 'Elegante', 'Fiesta']);
   await page.click('#fCancel');
@@ -180,7 +182,7 @@ test('favoritos: guardar desde Hoy, crear a mano, editar y borrar', async ({ pag
   await page.click('#bSave');
   await expect(page.locator('#bSave')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#toast')).toContainText('Guardado en favoritos');
-  await page.click('#tabCloset');
+  await page.click('#tabFavs');
   await expect(page.locator('#favList .fav-row')).toHaveCount(1);
   await expect(page.locator('#favList')).toContainText('Favorito 1');
 
@@ -212,7 +214,7 @@ test('favoritos: guardar desde Hoy, crear a mano, editar y borrar', async ({ pag
   // Siguen al recargar.
   await page.waitForTimeout(400);
   await page.reload();
-  await page.click('#tabCloset');
+  await page.click('#tabFavs');
   await expect(page.locator('#favList .fav-row')).toHaveCount(1);
 });
 
@@ -224,6 +226,7 @@ test('copia de seguridad: guardar y recuperar', async ({ page, browser }, info) 
   await page.setInputFiles('#fileGallery', ['e2e/fixtures/prenda-roja.png']);
   await page.click('#fSave');
   await expect(page.locator('#closetTitle')).toHaveText('Prendas (17)');
+  await page.click('#tabSettings');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#exportBtn')]);
   expect(dl.suggestedFilename()).toMatch(/^viole-\d{4}-\d\d-\d\d\.json$/);
   const file = info.outputPath('copia.json');
@@ -235,9 +238,11 @@ test('copia de seguridad: guardar y recuperar', async ({ page, browser }, info) 
   await p2.goto('/');
   await p2.click('#tabCloset');
   await p2.click('#clearEx');
+  await p2.click('#tabSettings');
   await p2.setInputFiles('#importFile', file);
   await expect(p2.locator('#backupStatus')).toContainText('La copia tiene 17 prendas');
   await p2.click('#impYes');
+  await p2.click('#tabCloset');
   await expect(p2.locator('#closetTitle')).toHaveText('Prendas (17)');
   await expect(p2.locator('#grid img')).toHaveCount(1);
   await ctx.close();
@@ -252,8 +257,12 @@ test('modo oscuro y pantalla de inicio sin errores', async ({ page }) => {
   await expect(page.locator('#why')).toBeVisible();
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(bg).toBe('rgb(20, 17, 24)');
-  await page.click('#themeBtn');
+  await page.click('#tabSettings');
+  await expect(page.locator('#themeSeg .chip[aria-pressed="true"]')).toHaveText('Automático');
+  await page.click('#themeSeg [data-v="light"]');
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(244, 242, 247)');
+  await page.click('#themeSeg [data-v="auto"]');
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(20, 17, 24)');
   expect(errors).toEqual([]);
 });
 

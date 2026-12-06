@@ -81,7 +81,7 @@ function run() {
   // Aparece el resto de la pantalla, cada parte un poco después de la anterior.
   function reveal(start) {
     const view = document.querySelector('.view:not([hidden])');
-    const parts = [document.querySelector('.mh-date'), document.getElementById('themeBtn'),
+    const parts = [document.querySelector('.mh-date'),
       ...(view ? view.children : []), document.querySelector('.tabs')].filter(Boolean);
     parts.forEach((el, i) => { el.style.transitionDelay = `${start + Math.min(i, 6) * 70}ms`; });
     root.classList.add('intro-title');

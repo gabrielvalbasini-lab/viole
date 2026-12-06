@@ -54,6 +54,7 @@ button,input{font-family:inherit}
 .navbar.on{opacity:1}
 
 /* Títulos de sección en Petrol Blue, como los de News */
+.sec-note{margin:-4px 4px 0}
 .sec{margin:14px 4px 0;font-weight:700;font-size:1.647rem;line-height:1.2;letter-spacing:-.02em;color:var(--primary)}
 .card{background:var(--card);border-radius:22px;padding:18px 16px;display:flex;flex-direction:column;gap:14px}
 .card h3{margin:0;font-weight:600;font-size:1.176rem;line-height:1.25;letter-spacing:-.01em}
@@ -221,11 +222,11 @@ input[type=range]{width:100%;accent-color:var(--primary);margin:4px 0 0}
 #splash.travel .sp-word{transition:transform .75s cubic-bezier(.5,0,.15,1)}
 /* La página espera debajo de la animación y luego aparece por partes. */
 html.intro .masthead h1,html.intro-title .masthead h1{visibility:hidden}
-html.intro :is(.mh-date,#themeBtn,.view>*){opacity:0;transform:translateY(14px)}
+html.intro :is(.mh-date,.view>*){opacity:0;transform:translateY(14px)}
 html.intro .tabs{opacity:0;transform:translateY(40px)}
-html.reveal :is(.mh-date,#themeBtn,.view>*,.tabs){transition:opacity .45s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
+html.reveal :is(.mh-date,.view>*,.tabs){transition:opacity .45s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
 /* Por si el script falla: a los 9 segundos se ve todo igualmente. */
-html.intro :is(.masthead h1,.mh-date,#themeBtn,.view>*,.tabs){animation:introSafety 0s 9s forwards}
+html.intro :is(.masthead h1,.mh-date,.view>*,.tabs){animation:introSafety 0s 9s forwards}
 @keyframes introSafety{to{opacity:1;transform:none;visibility:visible}}
 @keyframes spSafety{to{opacity:0;visibility:hidden}}
 .sp-word{display:flex;align-items:flex-end;font-weight:800;font-size:clamp(64px,22vw,96px);line-height:1.2;letter-spacing:-.025em;color:var(--ink);margin-bottom:8vh}

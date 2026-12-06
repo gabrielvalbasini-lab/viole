@@ -107,12 +107,14 @@ function applyTheme() {
   if (S.theme) document.documentElement.dataset.theme = S.theme;
   else delete document.documentElement.dataset.theme;
 }
-$('#themeBtn').onclick = () => {
-  const dark = S.theme ? S.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-  S.theme = dark ? 'light' : 'dark';
-  applyTheme();
-  saveState();
-};
+// Automático sigue al móvil; Claro y Oscuro lo fijan.
+function renderTheme() {
+  mkChips($('#themeSeg'), [['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']], v => (S.theme || 'auto') === v, v => {
+    S.theme = v === 'auto' ? null : v;
+    applyTheme();
+    saveState();
+  });
+}
 
 /* ---------- vista Hoy ---------- */
 // Tiempo que usa el motor. Lo rellena el módulo de tiempo; si no hay datos, se usa el modo manual.
@@ -209,7 +211,7 @@ function renderToday() {
     S.favs = [...S.favs, { id: uid(), name: nextFavName(S.favs), items: cur.items.map(i => i.id), createdAt: Date.now() }];
     applyFeedback(S, cur.items, 1);
     saveState();
-    toast('Guardado en favoritos. Puedes ponerle nombre en Mi armario.');
+    toast('Guardado en favoritos. Puedes ponerle nombre en Favoritos.');
     renderToday();
   };
   $('#bDislike').onclick = () => {
@@ -375,7 +377,7 @@ function renderOcc() {
   el.onclick = e => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.id === 'editPlans') { showTab('closet'); $('#plansCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (b.id === 'editPlans') { showTab('settings'); $('#plansCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     S.occ = b.dataset.v; saveState(); seen.clear(); renderOcc(); next();
   };
 }
@@ -857,17 +859,17 @@ $('#importFile').onchange = async e => {
 };
 
 /* ---------- pestañas ---------- */
+const TABS = { today: ['#tabToday', '#viewToday'], closet: ['#tabCloset', '#viewCloset'], favs: ['#tabFavs', '#viewFavs'], settings: ['#tabSettings', '#viewSettings'] };
 function showTab(w) {
-  const today = w === 'today';
-  $('#viewToday').hidden = !today;
-  $('#viewCloset').hidden = today;
-  $('#tabToday').setAttribute('aria-selected', today);
-  $('#tabCloset').setAttribute('aria-selected', !today);
-  if (!today) renderCloset();
+  for (const [k, [tab, view]] of Object.entries(TABS)) {
+    $(view).hidden = k !== w;
+    $(tab).setAttribute('aria-selected', k === w);
+  }
+  if (w !== 'today') renderCloset();
+  if (w === 'settings') renderTheme();
   window.scrollTo(0, 0);
 }
-$('#tabToday').onclick = () => showTab('today');
-$('#tabCloset').onclick = () => showTab('closet');
+for (const k of Object.keys(TABS)) $(TABS[k][0]).onclick = () => showTab(k);
 
 /* ---------- arranque ---------- */
 async function boot() {

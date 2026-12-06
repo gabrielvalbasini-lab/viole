@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Viole</title>
 <meta name="description" content="Un outfit para hoy según el tiempo, el plan y tu armario.">
-<meta name="theme-color" content="#FAFAFC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111416" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -28,7 +28,6 @@
       </button>
     </div>
     <div class="dateline"><span id="today"></span><span>Qué me pongo hoy</span></div>
-    <p class="tagline">Un outfit para hoy según el tiempo, el plan y tu armario.</p>
   </header>
 
   <div class="tabs" role="tablist">
@@ -37,6 +36,7 @@
   </div>
 
   <section id="viewToday" class="view" role="tabpanel" aria-labelledby="tabToday">
+    <div class="card" id="outfitCard"></div>
     <div class="card" id="weatherCard">
       <div>
         <span class="lbl">Tiempo de hoy</span>
@@ -59,7 +59,6 @@
       </div>
       <div><span class="lbl">Plan</span><div class="row" id="occChips"></div></div>
     </div>
-    <div class="card" id="outfitCard"></div>
   </section>
 
   <section id="viewCloset" class="view" role="tabpanel" aria-labelledby="tabCloset" hidden>

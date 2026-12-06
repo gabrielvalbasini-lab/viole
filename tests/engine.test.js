@@ -44,7 +44,7 @@ test('con lluvia la chaqueta suma', () => {
   const a = scoreOutfit([top, bot, shoe, coat], [top, bot], coat, ctx({ temp: 16, rain: true }));
   const b = scoreOutfit([top, bot, shoe, coat], [top, bot], coat, ctx({ temp: 16, rain: false }));
   assert.ok(a.score > b.score);
-  assert.ok(a.why.includes('con chaqueta por la lluvia'));
+  assert.ok(a.why.includes('lleva chaqueta por si llueve'));
 });
 
 test('el plan suma por prenda que sirve y resta por la que no', () => {
@@ -62,7 +62,7 @@ test('colores: neutros siempre bien, máximo dos no neutros, choques penalizan',
   assert.ok(s([r, o, shoe], [r, o], null) > s([r, it('y2', 'bottom', 'amarillo'), shoe], [r, it('y2', 'bottom', 'amarillo')], null));
   assert.ok(s([r, g, shoe], [r, g], null) > s([r, g, y], [r, g], null)); // tres colores no neutros
   const why = scoreOutfit([top, bot, shoe], [top, bot], null, ctx()).why;
-  assert.ok(why.includes('colores neutros que siempre combinan'));
+  assert.ok(why.includes('va todo en colores neutros'));
 });
 
 test('las prendas estampadas cuentan como neutras', () => {
@@ -156,6 +156,8 @@ test('pickNext no repite propuestas hasta agotarlas', () => {
 });
 
 test('explain resume en una línea', () => {
-  assert.equal(explain({ why: ['buen nivel de abrigo para 18°', 'un toque de rojo'] }), 'Elegido por: buen nivel de abrigo para 18°, un toque de rojo.');
+  assert.equal(explain({ why: ['va bien para 18°', 'combina rojo con neutros'] }), 'Va bien para 18° y combina rojo con neutros.');
+  assert.equal(explain({ why: ['abriga para 9°', 'sirve para trabajo', 'va todo en colores neutros'] }), 'Abriga para 9°, sirve para trabajo y va todo en colores neutros.');
+  assert.equal(explain({ why: ['sirve para casual', 'combina naranja y azul, colores opuestos'] }), 'Sirve para casual y combina naranja y azul, colores opuestos.');
   assert.ok(!explain({ why: [] }).includes('\n'));
 });

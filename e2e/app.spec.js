@@ -38,7 +38,7 @@ test('al abrir: tiempo automático y un outfit explicado', async ({ page }) => {
   expect(u.searchParams.get('latitude')).toBe('40.42');
   expect(u.searchParams.get('longitude')).toBe('-3.70');
   await expect(page.locator('#outfitCard .tile')).toHaveCount(4); // con frío lleva abrigo
-  await expect(page.locator('#why')).toHaveText(/^Elegido por: /);
+  await expect(page.locator('#why')).toHaveText(/^[A-ZÁÉÍÓÚ].*\.$/);
   await noHorizontalScroll(page);
 });
 
@@ -173,7 +173,7 @@ test('modo oscuro y pantalla de inicio sin errores', async ({ page }) => {
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(bg).toBe('rgb(17, 20, 22)');
   await page.click('#themeBtn');
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(250, 250, 252)');
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(255, 255, 255)');
   expect(errors).toEqual([]);
 });
 

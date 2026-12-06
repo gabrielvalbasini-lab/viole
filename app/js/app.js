@@ -144,14 +144,14 @@ function renderToday() {
   renderWeather();
   const box = $('#outfitCard');
   if (err) {
-    box.innerHTML = `<h2>Tu outfit de hoy</h2><p class="empty">${esc(err)}</p><button class="btn primary" type="button" id="goCloset">Ir a mi armario</button>`;
+    box.innerHTML = `<h2>Outfit de hoy</h2><p class="empty">${esc(err)}</p><button class="btn primary" type="button" id="goCloset">Ir a mi armario</button>`;
     $('#goCloset').onclick = () => showTab('closet');
     return;
   }
   if (!cur) { box.innerHTML = '<p class="empty">Preparando tu outfit.</p>'; return; }
   const items = [...cur.items].sort((a, b) => SHOW_ORDER.indexOf(a.cat) - SHOW_ORDER.indexOf(b.cat));
   box.innerHTML = `
-    <h2>Tu outfit de hoy</h2>
+    <h2>Outfit de hoy</h2>
     <div class="outfit">${items.map(i => tile(i, `data-edit="${esc(i.id)}" aria-label="${esc(i.name)}"`)).join('')}</div>
     <p class="why" id="why">${esc(explain(cur))}</p>
     ${notes.map(n => `<p class="note">${esc(n)}</p>`).join('')}
@@ -181,7 +181,7 @@ function renderToday() {
     markWorn(S, cur.items, Date.now());
     wornToday = true;
     saveState();
-    toast('Perfecto. Estas prendas descansarán unos días.');
+    toast('Anotado. Estas prendas no saldrán en unos días.');
     renderToday();
   };
 }

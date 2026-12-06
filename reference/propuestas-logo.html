@@ -1,0 +1,45 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:P;font-weight:900;src:url(../app/fonts/playfair-display-latin-900-normal.woff2)}
+@font-face{font-family:F;font-weight:600;src:url(../app/fonts/libre-franklin-latin-600-normal.woff2)}
+body{margin:0;padding:28px;background:#fff;font-family:F;color:#111416;width:1180px}
+.row{display:grid;grid-template-columns:60px 150px 1fr;align-items:center;gap:28px;padding:18px 0;border-bottom:1px solid #D9DFE5}
+.n{font:900 44px P;color:#0E5A73}
+.ic{width:150px;height:150px}
+.name{display:flex;align-items:flex-end;font:900 96px/1 P;color:#111416}
+.name svg{width:.98em;height:1.06em;margin-right:-.08em;color:#0E5A73}
+.t{font:600 14px "Helvetica Neue",Arial,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:#56626C;margin-top:8px}
+.wrap{display:flex;align-items:center;gap:40px}
+.sm{display:flex;gap:12px;align-items:center}
+.sm svg{width:56px;height:56px}
+</style></head><body><div id="out"></div><script>
+const P='#0E5A73', W='#FFFFFF';
+// Cada propuesta: dibujo en un lienzo de 512 con color c (y color de fondo bg para los cortes).
+const L = {
+ percha: (c,bg) => `<g fill="${c}">
+   <path d="M156 124C222 142 292 142 362 122L366 138C294 160 222 160 152 140Z"/>
+   <path d="M118 112L196 112L280 360L262 404Z"/><path d="M376 112L402 112L276 392L258 384Z"/>
+   <path d="M90 100H222V116H90Z"/><path d="M348 100H430V114H348Z"/><circle cx="196" cy="428" r="17"/></g>
+   <path d="M266 392L266 418C266 456 238 474 212 466C192 460 184 444 188 430" fill="none" stroke="${c}" stroke-width="20" stroke-linecap="round"/>`,
+ alambre: (c,bg) => `<g fill="none" stroke="${c}" stroke-linecap="round" stroke-linejoin="round">
+   <path d="M108 120L256 352L404 120" stroke-width="34"/>
+   <path d="M108 120C190 142 322 142 404 120" stroke-width="12"/>
+   <path d="M256 352V384C256 426 222 446 196 432C178 422 176 400 192 392" stroke-width="22"/></g>`,
+ cuello: (c,bg) => `<g fill="${c}">
+   <path d="M176 96L256 286L148 360L96 128Z"/><path d="M336 96L256 286L364 360L416 128Z"/>
+   <circle cx="256" cy="336" r="20"/><circle cx="256" cy="412" r="20"/></g>
+   <path d="M176 96L256 286L336 96" fill="none" stroke="${bg}" stroke-width="10" stroke-linejoin="miter"/>`,
+ punto: (c,bg) => `<path d="M96 104H192L256 300L320 104H416L256 420Z" fill="${c}"/>
+   <g fill="none" stroke="${bg}" stroke-width="9"><path d="M120 120L256 358"/>
+   <path d="M168 112L256 268"/><path d="M392 120L256 358"/><path d="M344 112L256 268"/></g>`,
+ cosida: (c,bg) => `<path d="M92 100H200L256 300L312 100H420L280 420H232Z" fill="${c}"/>
+   <path d="M122 120L246 388M390 120L266 388" fill="none" stroke="${bg}" stroke-width="9" stroke-dasharray="22 16" stroke-linecap="round"/>
+   <path d="M256 420C256 446 236 462 214 458" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round"/>`,
+};
+const names = [['percha','Percha de serifa','La actual, con remates rectos y gancho con gota'],['alambre','Percha de alambre','Una sola línea redondeada, más simple y moderna'],['cuello','Cuello de camisa','Las dos puntas del cuello forman la V, con botones'],['punto','Escote de pico','Un cuello de pico con el canalé del punto'],['cosida','V cosida','Una V con pespunte, como una costura de prenda']];
+const icon = (k, bg, fg, r) => '<svg class="ic" viewBox="0 0 512 512"><rect width="512" height="512" rx="'+r+'" fill="'+bg+'"/><g transform="translate(256 262) scale(.8) translate(-256 -262)">'+L[k](fg,bg)+'</g></svg>';
+document.getElementById('out').innerHTML = names.map(([k,t,d],i)=>'<div class="row"><div class="n">'+(i+1)+'</div>'+icon(k,P,W,112)+
+ '<div><div class="wrap"><div class="name"><svg viewBox="80 90 352 360" fill="currentColor">'+L[k]('currentColor','#fff')+'</svg>iole</div>'+
+ '<div class="sm"><svg viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="'+P+'"/><g transform="translate(256 262) scale(.8) translate(-256 -262)">'+L[k](W,P)+'</g></svg>'+
+ '<svg viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#111416"/><g transform="translate(256 262) scale(.8) translate(-256 -262)">'+L[k]('#6FB3CC','#111416')+'</g></svg></div></div>'+
+ '<div class="t">'+t+'. '+d+'</div></div></div>').join('');
+</script></body></html>

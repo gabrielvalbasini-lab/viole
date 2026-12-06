@@ -59,10 +59,10 @@ export function scoreOutfit(items, base, coat, ctx) {
   const w = bw + (coat ? coat.warm * 0.8 : 0);
   const diff = Math.abs(w - need);
   s -= diff * 2.2;
-  if (diff <= 0.8) why.push(t < 14 ? `abrigado para ${t}°` : t >= 24 ? `fresco para ${t}°` : `buen nivel de abrigo para ${t}°`);
+  if (diff <= 0.8) why.push(t < 14 ? `abriga para ${t}°` : t >= 24 ? `es fresco para ${t}°` : `va bien para ${t}°`);
   if (tc < 14 && !coat) s -= 3;
   if (coat && tc >= 22 && !ctx.rain) s -= 4;
-  if (ctx.rain && coat) { s += 1; why.push('con chaqueta por la lluvia'); }
+  if (ctx.rain && coat) { s += 1; why.push('lleva chaqueta por si llueve'); }
 
   // Plan
   let mism = 0;
@@ -70,11 +70,11 @@ export function scoreOutfit(items, base, coat, ctx) {
     if (i === coat) continue;
     if (i.occ.includes(ctx.occ)) s += 1; else { mism++; s -= 2; }
   }
-  if (!mism && OCC[ctx.occ]) why.push('encaja con el plan ' + OCC[ctx.occ].toLowerCase());
+  if (!mism && OCC[ctx.occ]) why.push('sirve para ' + OCC[ctx.occ].toLowerCase());
 
   // Color
   const chrom = chromaticColors(items);
-  if (!chrom.length) { s += 1; why.push('colores neutros que siempre combinan'); }
+  if (!chrom.length) { s += 1; why.push('va todo en colores neutros'); }
   else {
     if (chrom.length > 2) s -= 4;
     let clash = false;
@@ -84,8 +84,8 @@ export function scoreOutfit(items, base, coat, ctx) {
         if (d < 45) s += 0.6; else if (d >= 150) s += 0.3; else { s -= 2.5; clash = true; }
       }
     }
-    if (chrom.length === 1) { s += 0.5; why.push('un toque de ' + chrom[0]); }
-    else if (!clash && chrom.length === 2) why.push('colores que armonizan');
+    if (chrom.length === 1) { s += 0.5; why.push('combina ' + chrom[0] + ' con neutros'); }
+    else if (!clash && chrom.length === 2) why.push(`combina ${chrom[0]} y ${chrom[1]}` + (hueDistance(chrom[0], chrom[1]) < 45 ? ', tonos cercanos' : ', colores opuestos'));
   }
   const tb = items.filter(i => (i.cat === 'top' || i.cat === 'bottom') && !i.pattern);
   if (tb.length === 2 && tb.every(i => i.colors[0] === 'vaquero')) s -= 1.5;
@@ -155,9 +155,10 @@ export function pickNext(list, seen) {
 }
 
 export function explain(o) {
-  if (!o || !o.why.length) return 'Es la mejor combinación que encaja con tu armario hoy.';
-  const t = o.why.join(', ');
-  return 'Elegido por: ' + t + '.';
+  if (!o || !o.why.length) return 'Es lo que mejor encaja con tu armario hoy.';
+  const w = o.why;
+  const t = w.length === 1 ? w[0] : w.slice(0, -1).join(', ') + ' y ' + w[w.length - 1];
+  return t.charAt(0).toUpperCase() + t.slice(1) + '.';
 }
 
 // Me gusta (+1) o No me gusta (-1): ajusta la puntuación de cada prenda y de cada pareja, con límites.

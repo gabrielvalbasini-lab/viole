@@ -171,9 +171,9 @@ test('modo oscuro y pantalla de inicio sin errores', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#why')).toBeVisible();
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bg).toBe('rgb(31, 25, 22)');
+  expect(bg).toBe('rgb(17, 20, 22)');
   await page.click('#themeBtn');
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(253, 251, 247)');
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(250, 250, 252)');
   expect(errors).toEqual([]);
 });
 

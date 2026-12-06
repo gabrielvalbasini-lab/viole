@@ -26,12 +26,16 @@ reference/           prototipo original
 
 ## Diseño
 
-Paleta Desert Dune: lienzo Warm Alabaster #FDFBF7, tarjetas Sunbleached Parchment #F4EEDC, texto
-Espresso Earth #2B211E, botones y logo Canyon Clay #A8583B, chips elegidos Desert Sand #D4A373 y
-éxito Pine Needle #4A7C59. Los enlaces sobre pergamino usan #8F4A31, porque el arcilla original se queda
-en 4,39:1 de contraste. Estilo de diario con fuentes libres: cabecera en letra gótica (UnifrakturMaguntia),
-titulares en Libre Caslon, texto en Source Serif 4 y etiquetas en Libre Franklin. No se usan las fuentes
-ni el logotipo de ningún periódico real, que tienen licencia propia.
+Paleta Petrol Luxury: lienzo Alabaster White #FAFAFC, tarjetas Cool Mist Gray #F0F3F6, texto Midnight Slate
+#111416, botones, navegación activa y logo en Petrol Blue #0E5A73, chips elegidos en Steel Blue #467B90 con
+texto blanco (4,67:1) y detalles en Editorial Coral #FF5A5F. El coral solo se usa como adorno (filete de la
+explicación, punto del color elegido) porque sobre blanco se queda en 2,93:1, por debajo del mínimo para texto.
+Modo oscuro con la variante de la paleta (#111416, #1C2329, #F0F3F6) y azules aclarados para que se lean.
+
+Estilo de revista con fuentes libres: nombre en Playfair Display Black (trazo grueso), titulares en
+Libre Caslon, texto en Source Serif 4 y etiquetas en Libre Franklin. No se usan fuentes ni logotipos de
+ningún periódico real, que tienen licencia propia. El logo es una percha del revés en forma de V de serifa
+clásica, con el gancho acabado en gota; se dibuja en `app/icons/mark.js`.
 
 ## Comandos
 

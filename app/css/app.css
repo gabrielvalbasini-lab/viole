@@ -1,4 +1,4 @@
-@font-face{font-family:'UnifrakturMaguntia';font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/unifrakturmaguntia-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Playfair Display';font-style:normal;font-weight:900;font-display:swap;src:url(../fonts/playfair-display-latin-900-normal.woff2) format('woff2')}
 @font-face{font-family:'Libre Caslon Text';font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/libre-caslon-text-latin-400-normal.woff2) format('woff2')}
 @font-face{font-family:'Libre Caslon Text';font-style:italic;font-weight:400;font-display:swap;src:url(../fonts/libre-caslon-text-latin-400-italic.woff2) format('woff2')}
 @font-face{font-family:'Libre Caslon Text';font-style:normal;font-weight:700;font-display:swap;src:url(../fonts/libre-caslon-text-latin-700-normal.woff2) format('woff2')}
@@ -10,31 +10,33 @@
 @font-face{font-family:'Libre Franklin';font-style:normal;font-weight:600;font-display:swap;src:url(../fonts/libre-franklin-latin-600-normal.woff2) format('woff2')}
 @font-face{font-family:'Libre Franklin';font-style:normal;font-weight:700;font-display:swap;src:url(../fonts/libre-franklin-latin-700-normal.woff2) format('woff2')}
 
-/* Paleta Desert Dune con estilo de diario: papel cálido, tinta espresso, filetes finos,
-   titulares con serifa, etiquetas en palo seco y la cabecera en letra gótica. */
+/* Paleta Petrol Luxury con estilo de revista: lienzo claro y frío, tinta casi negra, filetes finos,
+   titulares con serifa, etiquetas en palo seco y la cabecera en una serifa de trazo grueso.
+   El coral no llega a 4,5:1 sobre blanco: solo se usa como detalle, nunca para texto. */
 :root{
-  --bg:#FDFBF7;          /* Warm Alabaster: lienzo */
-  --surface:#F4EEDC;     /* Sunbleached Parchment: tarjetas */
-  --ink:#2B211E;         /* Espresso Earth: texto */
-  --muted:#6B5A50;
-  --line:#DCCFB4;
-  --rule:#2B211E;
-  --primary:#A8583B;     /* Canyon Clay: botones principales, logo, navegación activa */
-  --primary-ink:#FDFBF7;
-  --link:#8F4A31;
-  --secondary:#D4A373;   /* Desert Sand: chips elegidos */
-  --secondary-ink:#2B211E;
-  --good:#4A7C59;        /* Pine Needle: estados de éxito */
-  --good-ink:#FDFBF7;
-  --bad:#A33A2A;
-  --soft:#EBE2CB;
-  --masthead:'UnifrakturMaguntia','Old English Text MT',serif;
+  --bg:#FAFAFC;          /* Alabaster White: lienzo */
+  --surface:#F0F3F6;     /* Cool Mist Gray: tarjetas */
+  --ink:#111416;         /* Midnight Slate: texto */
+  --muted:#56626C;
+  --line:#D9DFE5;
+  --rule:#111416;
+  --primary:#0E5A73;     /* Petrol Blue: botones principales, cabecera, navegación activa */
+  --primary-ink:#FAFAFC;
+  --link:#0E5A73;
+  --secondary:#467B90;   /* Steel Blue: chips elegidos, botones secundarios */
+  --secondary-ink:#FFFFFF;
+  --accent:#FF5A5F;      /* Editorial Coral: detalles y avisos */
+  --good:#467B90;
+  --good-ink:#FFFFFF;
+  --bad:#B3261E;
+  --soft:#E3E8ED;
+  --masthead:'Playfair Display',Georgia,'Times New Roman',serif;
   --display:'Libre Caslon Text',Georgia,'Times New Roman',serif;
   --body:'Source Serif 4',Georgia,'Times New Roman',serif;
   --sans:'Libre Franklin','Helvetica Neue',Arial,sans-serif;
   color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1F1916;--surface:#29211D;--ink:#F4EEDC;--muted:#B8A89A;--line:#3D322C;--rule:#F4EEDC;--primary:#E0906F;--primary-ink:#1F1916;--link:#E0906F;--secondary:#D4A373;--secondary-ink:#1F1916;--good:#8CC09B;--good-ink:#1F1916;--bad:#FF8A7A;--soft:#332924;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#1F1916;--surface:#29211D;--ink:#F4EEDC;--muted:#B8A89A;--line:#3D322C;--rule:#F4EEDC;--primary:#E0906F;--primary-ink:#1F1916;--link:#E0906F;--secondary:#D4A373;--secondary-ink:#1F1916;--good:#8CC09B;--good-ink:#1F1916;--bad:#FF8A7A;--soft:#332924;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111416;--surface:#1C2329;--ink:#F0F3F6;--muted:#9AA7B1;--line:#2C363E;--rule:#F0F3F6;--primary:#6FB3CC;--primary-ink:#111416;--link:#6FB3CC;--secondary:#8FB3C2;--secondary-ink:#111416;--accent:#FF5A5F;--good:#8FB3C2;--good-ink:#111416;--bad:#FF8A8D;--soft:#26303A;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111416;--surface:#1C2329;--ink:#F0F3F6;--muted:#9AA7B1;--line:#2C363E;--rule:#F0F3F6;--primary:#6FB3CC;--primary-ink:#111416;--link:#6FB3CC;--secondary:#8FB3C2;--secondary-ink:#111416;--accent:#FF5A5F;--good:#8FB3C2;--good-ink:#111416;--bad:#FF8A8D;--soft:#26303A;color-scheme:dark}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--body);-webkit-tap-highlight-color:transparent}
@@ -46,8 +48,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--body);-w
 /* Cabecera de diario */
 .masthead{display:flex;flex-direction:column}
 .masthead-top{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;padding-bottom:4px}
-.masthead h1{margin:0;text-align:center;font:400 54px/1.05 var(--masthead);color:var(--ink);display:flex;align-items:flex-end;justify-content:center}
-.masthead h1 svg{width:.9em;height:1.12em;margin-right:-.04em;color:var(--primary);flex:none}
+.masthead h1{margin:0;text-align:center;font:900 50px/1.05 var(--masthead);letter-spacing:-.01em;color:var(--ink);display:flex;align-items:flex-end;justify-content:center}
+.masthead h1 svg{width:.96em;height:1.06em;margin:0 -.1em .03em 0;color:var(--primary);flex:none}
 .dateline{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--rule);border-bottom:3px double var(--rule);padding:6px 0;font:500 11px/1.3 var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--ink)}
 .dateline span:last-child{text-align:right}
 .tagline{margin:10px 0 0;text-align:center;font:italic 400 16px/1.4 var(--display);color:var(--muted)}
@@ -95,14 +97,14 @@ input[type=range]{width:100%;accent-color:var(--primary);margin:6px 0 0}
 .tile .cap{display:block;padding:7px 1px 0;font:400 15px/1.3 var(--body);color:var(--ink)}
 .tile .cap small{display:block;font:600 10px/1.4 var(--sans);text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:1px}
 .tag{position:absolute;top:8px;left:8px;background:var(--bg);color:var(--ink);font:600 10px var(--sans);text-transform:uppercase;letter-spacing:.08em;padding:3px 7px;border-radius:1px}
-.why{margin:0;color:var(--ink);font:italic 400 17px/1.45 var(--body);border-left:3px solid var(--primary);padding-left:12px}
+.why{margin:0;color:var(--ink);font:italic 400 17px/1.45 var(--body);border-left:3px solid var(--accent);padding-left:12px}
 .empty{color:var(--muted);margin:0;font-style:italic}
 .note{font:400 13px/1.45 var(--sans);color:var(--muted);margin:0}
 .status{font:400 14px/1.45 var(--sans);color:var(--muted);margin:0}
 .field{width:100%;padding:11px 12px;border-radius:2px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:16px var(--body)}
 .sw{width:36px;height:36px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0;position:relative}
 .sw[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 2px var(--surface) inset,0 0 0 1px var(--ink)}
-.sw[aria-pressed="true"]::after{content:'';position:absolute;right:-3px;top:-3px;width:12px;height:12px;border-radius:50%;background:var(--primary);border:2px solid var(--surface)}
+.sw[aria-pressed="true"]::after{content:'';position:absolute;right:-3px;top:-3px;width:12px;height:12px;border-radius:50%;background:var(--accent);border:2px solid var(--surface)}
 .sugg{display:flex;gap:10px;flex-wrap:wrap}
 .sugg .pick{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:2px;padding:4px 12px 4px 4px;font:500 14px var(--sans);cursor:pointer;min-height:38px}
 .sugg .pick i{width:28px;height:28px;border-radius:50%;border:1px solid rgba(0,0,0,.15);display:block}

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Qué me pongo</title>
+<meta name="description" content="Un outfit para hoy según el tiempo, el plan y tu armario.">
+<meta name="theme-color" content="#eef0f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#10111a" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Qué me pongo">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<main class="app">
+  <header>
+    <div>
+      <h1>Qué me pongo</h1>
+      <p>Un outfit para hoy según el tiempo, el plan y tu armario.</p>
+    </div>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="Cambiar entre modo claro y oscuro">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 7a5 5 0 0 0 0 10z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tabToday" aria-selected="true" aria-controls="viewToday">Hoy</button>
+    <button role="tab" id="tabCloset" aria-selected="false" aria-controls="viewCloset">Mi armario</button>
+  </div>
+
+  <section id="viewToday" class="view" role="tabpanel" aria-labelledby="tabToday">
+    <div class="card" id="weatherCard">
+      <div>
+        <span class="lbl">Tiempo de hoy</span>
+        <div class="temp"><b id="tempVal">15°</b><span id="tempDesc">Fresquito</span></div>
+      </div>
+      <p class="status" id="weatherStatus"></p>
+      <div id="manualBox" hidden>
+        <label class="lbl" for="temp">Temperatura</label>
+        <input type="range" id="temp" min="-2" max="38" step="1" aria-label="Temperatura en grados">
+        <label class="switch" style="margin-top:12px"><input type="checkbox" id="rain"> Hoy llueve</label>
+      </div>
+      <div class="row" id="weatherBtns"></div>
+      <div id="cityBox" hidden>
+        <label class="lbl" for="cityInput">Buscar ciudad</label>
+        <form class="search" id="cityForm">
+          <input class="field" id="cityInput" type="search" autocomplete="off" placeholder="Por ejemplo: Valencia">
+          <button class="btn small" type="submit">Buscar</button>
+        </form>
+        <div class="results" id="cityResults"></div>
+      </div>
+      <div><span class="lbl">Plan</span><div class="row" id="occChips"></div></div>
+    </div>
+    <div class="card" id="outfitCard"></div>
+  </section>
+
+  <section id="viewCloset" class="view" role="tabpanel" aria-labelledby="tabCloset" hidden>
+    <div class="card" id="addCard">
+      <div id="addStart">
+        <h2 style="margin-bottom:12px">Añadir prendas</h2>
+        <div class="add-btns">
+          <label class="btn primary" for="fileCamera">Hacer foto</label>
+          <label class="btn" for="fileGallery">Elegir fotos</label>
+        </div>
+        <input class="vh" type="file" id="fileCamera" accept="image/*" capture="environment">
+        <input class="vh" type="file" id="fileGallery" accept="image/*" multiple>
+        <button class="btn link" id="addNoPhoto" type="button" style="margin-top:8px">Añadir sin foto</button>
+      </div>
+      <form id="itemForm" hidden style="display:flex;flex-direction:column;gap:14px">
+        <div class="card-head"><h2 id="formTitle">Nueva prenda</h2><span class="progress" id="formProgress"></span></div>
+        <div id="photoWrap" class="photo-box" hidden>
+          <canvas id="photoCanvas" aria-label="Foto de la prenda. Toca para tomar el color de ese punto."></canvas>
+          <span class="mark" id="pickMark" hidden></span>
+        </div>
+        <p class="note" id="photoHint" hidden>Toca la prenda en la foto para tomar su color.</p>
+        <div><span class="lbl">Tipo</span><div class="row" id="fCat"></div></div>
+        <div id="suggBox" hidden><span class="lbl">Colores detectados</span><div class="sugg" id="fSugg"></div></div>
+        <div><span class="lbl" id="colorLbl">Color</span><div class="row" id="fColor"></div></div>
+        <label class="switch"><input type="checkbox" id="fPattern"> Estampado o varios colores</label>
+        <div><span class="lbl">Abrigo</span><div class="row" id="fWarm"></div></div>
+        <div><span class="lbl">Sirve para</span><div class="row" id="fOcc"></div></div>
+        <div><label class="lbl" for="fName">Nombre (opcional)</label>
+          <input class="field" id="fName" type="text" maxlength="40" placeholder="Por ejemplo: jersey gris"></div>
+        <div class="btns">
+          <button class="btn" id="fCancel" type="button">Cancelar</button>
+          <button class="btn primary" id="fSave" type="submit">Guardar</button>
+          <button class="btn bad wide" id="fDelete" type="button" hidden>Borrar prenda</button>
+        </div>
+      </form>
+    </div>
+    <div class="card">
+      <h2 id="closetTitle">Prendas</h2>
+      <div class="row" id="filterChips"></div>
+      <div class="grid" id="grid"></div>
+      <button class="btn" id="clearEx" type="button" hidden>Quitar las prendas de ejemplo</button>
+      <p class="note">Toca una prenda para editarla. Tu armario se guarda solo en este dispositivo.</p>
+    </div>
+    <div class="card" id="backupCard">
+      <h2>Copia de seguridad</h2>
+      <p class="note">Tu armario solo vive en este móvil. Guarda una copia de vez en cuando para no perderlo si cambias de móvil o borras los datos del navegador.</p>
+      <div class="btns">
+        <button class="btn" id="exportBtn" type="button">Guardar copia</button>
+        <label class="btn" for="importFile">Recuperar copia</label>
+      </div>
+      <input class="vh" type="file" id="importFile" accept="application/json,.json">
+      <p class="status" id="backupStatus"></p>
+    </div>
+  </section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

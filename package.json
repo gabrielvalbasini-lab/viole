@@ -1,0 +1,17 @@
+{
+  "name": "que-me-pongo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "serve": "node scripts/serve.mjs",
+    "test": "node --test tests/",
+    "test:e2e": "playwright test",
+    "eval:colors": "node scripts/eval-colors.mjs",
+    "icons": "node scripts/make-icons.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/bricolage-grotesque": "^5.3.0",
+    "@fontsource/dm-sans": "^5.3.0",
+    "@playwright/test": "^1.65.2"
+  }
+}

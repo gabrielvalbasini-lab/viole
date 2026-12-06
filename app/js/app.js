@@ -1,0 +1,353 @@
+import { CATS, SHORT, SHOW_ORDER, OCC, WARM, COLORS, SIL, sampleItems } from './catalog.js';
+import { db, askPersist } from './db.js';
+import { processPhoto, loadBitmap, drawScaled } from './image.js';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const MAX_COLORS = 3;
+
+/* ---------- estado ---------- */
+const S = {
+  items: [],
+  score: {}, pair: {}, worn: {},
+  occ: 'casual',
+  manualTemp: 15, manualRain: false,
+  last: { cat: 'top', warm: 2, occ: ['casual'] },
+  theme: null,
+  seeded: false,
+};
+const STATE_KEYS = ['score', 'pair', 'worn', 'occ', 'manualTemp', 'manualRain', 'last', 'theme', 'seeded'];
+
+let saveT;
+function saveState() {
+  clearTimeout(saveT);
+  saveT = setTimeout(() => {
+    const o = {};
+    STATE_KEYS.forEach(k => { o[k] = S[k]; });
+    db.set('state', o).catch(() => toast('No se pudo guardar. Revisa el espacio libre del móvil.'));
+  }, 150);
+}
+
+let toastT;
+function toast(t) {
+  const e = $('#toast');
+  e.textContent = t;
+  e.style.opacity = 1;
+  clearTimeout(toastT);
+  toastT = setTimeout(() => { e.style.opacity = 0; }, 2800);
+}
+
+/* ---------- utilidades de interfaz ---------- */
+function mkChips(el, entries, isOn, pick) {
+  el.innerHTML = entries.map(([v, l]) => `<button type="button" class="chip" aria-pressed="${isOn(v)}" data-v="${esc(v)}">${esc(l)}</button>`).join('');
+  el.onclick = e => {
+    const b = e.target.closest('.chip');
+    if (!b) return;
+    pick(b.dataset.v);
+    mkChips(el, entries, isOn, pick);
+  };
+}
+
+const urlCache = new Map();
+function thumbURL(i) {
+  if (!i.thumb) return null;
+  const c = urlCache.get(i.id);
+  if (c && c.blob === i.thumb) return c.url;
+  if (c) URL.revokeObjectURL(c.url);
+  const url = URL.createObjectURL(i.thumb);
+  urlCache.set(i.id, { blob: i.thumb, url });
+  return url;
+}
+function forgetURL(id) {
+  const c = urlCache.get(id);
+  if (c) { URL.revokeObjectURL(c.url); urlCache.delete(id); }
+}
+
+function art(i) {
+  const u = thumbURL(i);
+  if (u) return `<img src="${u}" alt="${esc(i.name)}" loading="lazy">`;
+  const col = COLORS[i.colors[0]] || COLORS.gris;
+  return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SIL[i.cat]}" fill="${col.hex}" stroke="rgba(0,0,0,.28)" stroke-width=".6" stroke-linejoin="round"/></svg>`;
+}
+function colorLabel(i) {
+  if (i.pattern) return 'estampado';
+  return i.colors.join(', ') || 'sin color';
+}
+function tile(i, attrs = '') {
+  return `<button type="button" class="tile" ${attrs}>${art(i)}${i.example ? '<span class="tag">Ejemplo</span>' : ''}<span class="cap"><small>${esc(SHORT[i.cat])} · ${esc(colorLabel(i))}</small>${esc(i.name)}</span></button>`;
+}
+
+/* ---------- tema ---------- */
+function applyTheme() {
+  if (S.theme) document.documentElement.dataset.theme = S.theme;
+  else delete document.documentElement.dataset.theme;
+}
+$('#themeBtn').onclick = () => {
+  const dark = S.theme ? S.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  S.theme = dark ? 'light' : 'dark';
+  applyTheme();
+  saveState();
+};
+
+/* ---------- vista Hoy ---------- */
+function renderToday() {
+  $('#outfitCard').innerHTML = '<p class="empty">Pronto verás aquí tu outfit de hoy.</p>';
+}
+
+/* ---------- vista Armario ---------- */
+let filter = 'all';
+function renderCloset() {
+  mkChips($('#filterChips'), [['all', 'Todo'], ...SHOW_ORDER.map(c => [c, SHORT[c]])], v => filter === v, v => { filter = v; renderCloset(); });
+  const list = S.items
+    .filter(i => filter === 'all' || i.cat === filter)
+    .sort((a, b) => SHOW_ORDER.indexOf(a.cat) - SHOW_ORDER.indexOf(b.cat) || (b.createdAt || 0) - (a.createdAt || 0));
+  $('#closetTitle').textContent = 'Prendas (' + S.items.length + ')';
+  $('#grid').innerHTML = list.length
+    ? list.map(i => tile(i, `data-edit="${esc(i.id)}" aria-label="Editar ${esc(i.name)}"`)).join('')
+    : '<p class="empty">No hay prendas de este tipo todavía.</p>';
+  $('#clearEx').hidden = !S.items.some(i => i.example);
+}
+$('#grid').onclick = e => {
+  const b = e.target.closest('[data-edit]');
+  if (!b) return;
+  const it = S.items.find(i => i.id === b.dataset.edit);
+  if (it) openEdit(it);
+};
+$('#clearEx').onclick = async () => {
+  const ex = S.items.filter(i => i.example);
+  for (const i of ex) await db.deleteItem(i.id);
+  S.items = S.items.filter(i => !i.example);
+  renderCloset();
+  itemsChanged();
+  toast('Prendas de ejemplo quitadas.');
+};
+
+/* ---------- formulario de prenda ---------- */
+let draft = null;      // prenda en edición
+let queue = [];        // fotos pendientes de pasar por el formulario
+let queueTotal = 0;
+let queueDone = 0;
+let pendingDelete = false;
+
+function blankDraft() {
+  return {
+    id: uid(), isNew: true, name: '', cat: S.last.cat, colors: [], pattern: false,
+    warm: S.last.warm, occ: [...S.last.occ], photo: null, thumb: null, canvas: null, sugg: [], example: false,
+  };
+}
+
+function showForm(on) {
+  $('#itemForm').hidden = !on;
+  $('#addStart').hidden = on;
+  if (on) $('#addCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function toggleColor(name) {
+  const at = draft.colors.indexOf(name);
+  if (at >= 0) draft.colors.splice(at, 1);
+  else {
+    if (draft.colors.length >= MAX_COLORS) draft.colors.pop();
+    draft.colors.push(name);
+  }
+}
+
+function renderColors() {
+  const sw = $('#fColor');
+  sw.innerHTML = Object.entries(COLORS).map(([n, c]) => {
+    const on = draft.colors.includes(n);
+    return `<button type="button" class="sw" aria-label="${esc(n)}" title="${esc(n)}" aria-pressed="${on}" data-c="${esc(n)}" style="background:${c.hex}"></button>`;
+  }).join('');
+  sw.onclick = e => {
+    const b = e.target.closest('[data-c]');
+    if (!b) return;
+    toggleColor(b.dataset.c);
+    renderColors();
+  };
+  const sg = $('#fSugg');
+  $('#suggBox').hidden = !draft.sugg.length;
+  sg.innerHTML = draft.sugg.map(s => {
+    const on = draft.colors.includes(s.name);
+    return `<button type="button" class="pick" aria-pressed="${on}" data-c="${esc(s.name)}"><i style="background:${COLORS[s.name].hex}"></i>${esc(s.name)}</button>`;
+  }).join('');
+  sg.onclick = e => {
+    const b = e.target.closest('[data-c]');
+    if (!b) return;
+    toggleColor(b.dataset.c);
+    renderColors();
+  };
+  $('#colorLbl').textContent = draft.colors.length ? 'Color: ' + draft.colors.join(', ') : 'Color';
+}
+
+function renderForm() {
+  $('#formTitle').textContent = draft.isNew ? 'Nueva prenda' : 'Editar prenda';
+  $('#formProgress').textContent = queueTotal > 1 ? `${queueDone + 1} de ${queueTotal}` : '';
+  mkChips($('#fCat'), Object.entries(CATS), v => draft.cat === v, v => { draft.cat = v; });
+  mkChips($('#fWarm'), Object.entries(WARM), v => String(draft.warm) === v, v => { draft.warm = +v; });
+  mkChips($('#fOcc'), Object.entries(OCC), v => draft.occ.includes(v), v => {
+    draft.occ = draft.occ.includes(v) ? draft.occ.filter(x => x !== v) : [...draft.occ, v];
+  });
+  $('#fPattern').checked = draft.pattern;
+  $('#fName').value = draft.name;
+  $('#fCancel').textContent = queue.length ? 'Saltar' : 'Cancelar';
+  $('#fSave').textContent = queue.length ? 'Guardar y seguir' : 'Guardar';
+  pendingDelete = false;
+  $('#fDelete').hidden = draft.isNew;
+  $('#fDelete').textContent = 'Borrar prenda';
+  $('#pickMark').hidden = true;
+  const hasPhoto = !!draft.canvas;
+  $('#photoWrap').hidden = !hasPhoto;
+  $('#photoHint').hidden = !hasPhoto;
+  if (hasPhoto) {
+    const c = $('#photoCanvas');
+    c.width = draft.canvas.width;
+    c.height = draft.canvas.height;
+    c.getContext('2d').drawImage(draft.canvas, 0, 0);
+  }
+  renderColors();
+}
+
+// Hook para la detección de color: se rellena en el paso de color.
+async function analyzeDraft() { draft.sugg = []; }
+
+async function startQueue(files) {
+  queue = [...files].filter(f => f.type.startsWith('image/') || !f.type);
+  queueTotal = queue.length;
+  queueDone = 0;
+  if (!queue.length) return;
+  await nextInQueue();
+}
+
+async function nextInQueue() {
+  const f = queue.shift();
+  if (!f) { draft = null; queueTotal = 0; showForm(false); return; }
+  draft = blankDraft();
+  try {
+    const r = await processPhoto(f);
+    Object.assign(draft, { photo: r.photo, thumb: r.thumb, canvas: r.canvas });
+    await analyzeDraft();
+  } catch (e) {
+    toast('No se pudo leer esa foto. Prueba con otra.');
+    queueDone++;
+    return nextInQueue();
+  }
+  renderForm();
+  showForm(true);
+}
+
+async function openEdit(it) {
+  queue = []; queueTotal = 0; queueDone = 0;
+  draft = { ...it, colors: [...it.colors], occ: [...it.occ], isNew: false, canvas: null, sugg: [] };
+  if (it.photo) {
+    try { draft.canvas = drawScaled(await loadBitmap(it.photo), 800); } catch (e) { draft.canvas = null; }
+  }
+  renderForm();
+  showForm(true);
+}
+
+$('#fileCamera').onchange = e => { startQueue(e.target.files); e.target.value = ''; };
+$('#fileGallery').onchange = e => { startQueue(e.target.files); e.target.value = ''; };
+$('#addNoPhoto').onclick = () => {
+  queue = []; queueTotal = 0; queueDone = 0;
+  draft = blankDraft();
+  renderForm();
+  showForm(true);
+};
+$('#fPattern').onchange = e => { draft.pattern = e.target.checked; };
+$('#fName').oninput = e => { draft.name = e.target.value; };
+
+$('#fCancel').onclick = () => {
+  queueDone++;
+  if (queue.length) nextInQueue();
+  else { draft = null; queueTotal = 0; showForm(false); }
+};
+
+$('#itemForm').onsubmit = async e => {
+  e.preventDefault();
+  if (!draft.occ.length) { toast('Elige para qué plan sirve la prenda.'); return; }
+  if (!draft.colors.length && !draft.pattern) { toast('Elige al menos un color o marca estampado.'); return; }
+  const nm = draft.name.trim() || (SHORT[draft.cat] + ' ' + (draft.pattern ? 'estampado' : draft.colors[0]));
+  const item = {
+    id: draft.id, name: nm, cat: draft.cat, colors: draft.colors.slice(0, MAX_COLORS), pattern: draft.pattern,
+    warm: draft.warm, occ: draft.occ, photo: draft.photo, thumb: draft.thumb, example: !!draft.example,
+    createdAt: draft.createdAt || Date.now(),
+  };
+  try {
+    await db.putItem(item);
+  } catch (err) {
+    toast('No se pudo guardar. Revisa el espacio libre del móvil.');
+    return;
+  }
+  const at = S.items.findIndex(i => i.id === item.id);
+  if (at >= 0) S.items[at] = item; else S.items.push(item);
+  if (draft.isNew) {
+    S.last = { cat: item.cat, warm: item.warm, occ: [...item.occ] };
+    saveState();
+  }
+  toast(draft.isNew ? 'Prenda guardada.' : 'Cambios guardados.');
+  queueDone++;
+  renderCloset();
+  itemsChanged();
+  if (queue.length) nextInQueue();
+  else { draft = null; queueTotal = 0; showForm(false); }
+};
+
+$('#fDelete').onclick = async () => {
+  if (!pendingDelete) {
+    pendingDelete = true;
+    $('#fDelete').textContent = 'Toca otra vez para borrar';
+    return;
+  }
+  await db.deleteItem(draft.id);
+  forgetURL(draft.id);
+  S.items = S.items.filter(i => i.id !== draft.id);
+  draft = null;
+  showForm(false);
+  renderCloset();
+  itemsChanged();
+  toast('Prenda borrada.');
+};
+
+function itemsChanged() { renderToday(); }
+
+/* ---------- pestañas ---------- */
+function showTab(w) {
+  const today = w === 'today';
+  $('#viewToday').hidden = !today;
+  $('#viewCloset').hidden = today;
+  $('#tabToday').setAttribute('aria-selected', today);
+  $('#tabCloset').setAttribute('aria-selected', !today);
+  if (!today) renderCloset();
+}
+$('#tabToday').onclick = () => showTab('today');
+$('#tabCloset').onclick = () => showTab('closet');
+
+/* ---------- arranque ---------- */
+async function boot() {
+  try {
+    const st = await db.get('state');
+    if (st) STATE_KEYS.forEach(k => { if (st[k] !== undefined) S[k] = st[k]; });
+    S.items = await db.allItems();
+    if (!S.seeded) {
+      const ex = sampleItems();
+      await db.putItems(ex);
+      S.items = ex;
+      S.seeded = true;
+      saveState();
+    }
+  } catch (e) {
+    toast('Este navegador no deja guardar datos. Prueba fuera del modo privado.');
+    S.items = sampleItems();
+  }
+  applyTheme();
+  askPersist();
+  renderToday();
+}
+
+boot();
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+export { S, toast, renderToday, renderCloset, saveState };

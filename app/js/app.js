@@ -2,6 +2,7 @@ import { CATS, SHORT, SHOW_ORDER, OCC, WARM, COLORS, SIL, sampleItems } from './
 import { db, askPersist } from './db.js';
 import { processPhoto, loadBitmap, drawScaled } from './image.js';
 import { preselect } from './color.js';
+import { getPosition, fetchForecast, searchCity, cacheUsable, hhmm } from './weather.js';
 import { candidates, pickNext, explain, applyFeedback, markWorn, tempWord } from './engine.js';
 import { detectFromCanvas, pickColor } from './detect.js';
 
@@ -19,8 +20,10 @@ const S = {
   last: { cat: 'top', warm: 2, occ: ['casual'] },
   theme: null,
   seeded: false,
+  weatherMode: 'auto',
+  place: null,
 };
-const STATE_KEYS = ['score', 'pair', 'worn', 'occ', 'manualTemp', 'manualRain', 'last', 'theme', 'seeded'];
+const STATE_KEYS = ['score', 'pair', 'worn', 'occ', 'manualTemp', 'manualRain', 'last', 'theme', 'seeded', 'weatherMode', 'place'];
 
 let saveT;
 function saveState() {
@@ -109,7 +112,7 @@ function renderWeather() {
   if (W.mode === 'auto' && w.tempMin !== w.temp) d += ', mínima ' + w.tempMin + '°';
   if (w.rain) d += ', lluvia';
   $('#tempDesc').textContent = d;
-  $('#manualBox').hidden = W.mode === 'auto';
+  $('#manualBox').hidden = W.mode === 'auto' || (wBusy && S.weatherMode === 'auto');
   $('#temp').value = S.manualTemp;
   $('#rain').checked = S.manualRain;
 }
@@ -193,6 +196,118 @@ $('#temp').oninput = e => {
   tt = setTimeout(weatherChanged, 250);
 };
 $('#rain').onchange = e => { S.manualRain = e.target.checked; saveState(); weatherChanged(); };
+
+/* ---------- tiempo automático ---------- */
+let wStatus = '';
+let wBusy = false;
+let cityOpen = false;
+
+function applyForecast(f) {
+  W.mode = 'auto';
+  W.temp = f.summary.temp;
+  W.tempMin = f.summary.tempMin;
+  W.rain = f.summary.rain;
+}
+
+function renderWeatherBtns() {
+  const b = [];
+  if (S.weatherMode === 'auto') {
+    b.push(['wRefresh', wBusy ? 'Actualizando' : 'Actualizar']);
+    b.push(['wManual', 'Poner a mano']);
+  } else {
+    b.push(['wAuto', 'Usar la previsión']);
+  }
+  b.push(['wCity', cityOpen ? 'Cerrar búsqueda' : 'Buscar ciudad']);
+  if (S.place) b.push(['wHere', 'Usar mi ubicación']);
+  $('#weatherBtns').innerHTML = b.map(([id, l]) => `<button class="btn small" type="button" id="${id}" ${wBusy && id === 'wRefresh' ? 'disabled' : ''}>${esc(l)}</button>`).join('');
+  $('#weatherStatus').textContent = wStatus;
+  $('#cityBox').hidden = !cityOpen;
+}
+
+$('#weatherBtns').onclick = e => {
+  const id = e.target.closest('button')?.id;
+  if (id === 'wRefresh') refreshWeather();
+  if (id === 'wManual') { S.weatherMode = 'manual'; saveState(); W.mode = 'manual'; wStatus = 'Temperatura puesta a mano.'; renderWeatherBtns(); weatherChanged(); }
+  if (id === 'wAuto') { S.weatherMode = 'auto'; saveState(); refreshWeather(); }
+  if (id === 'wCity') { cityOpen = !cityOpen; renderWeatherBtns(); if (cityOpen) $('#cityInput').focus(); }
+  if (id === 'wHere') { S.place = null; S.weatherMode = 'auto'; saveState(); refreshWeather(); }
+};
+
+$('#cityForm').onsubmit = async e => {
+  e.preventDefault();
+  const q = $('#cityInput').value.trim();
+  if (q.length < 2) return;
+  const box = $('#cityResults');
+  box.innerHTML = '<p class="note">Buscando.</p>';
+  try {
+    const list = await searchCity(q);
+    box.innerHTML = list.length
+      ? list.map((c, i) => `<button class="btn small" type="button" data-i="${i}">${esc(c.name)}${c.detail ? ' <span class="note">' + esc(c.detail) + '</span>' : ''}</button>`).join('')
+      : '<p class="note">No se encontró esa ciudad.</p>';
+    box.onclick = ev => {
+      const b = ev.target.closest('[data-i]');
+      if (!b) return;
+      const c = list[+b.dataset.i];
+      S.place = { name: c.name, lat: c.lat, lon: c.lon };
+      S.weatherMode = 'auto';
+      saveState();
+      cityOpen = false;
+      box.innerHTML = '';
+      $('#cityInput').value = '';
+      refreshWeather();
+    };
+  } catch (err) {
+    box.innerHTML = '<p class="note">No se pudo buscar. Revisa la conexión.</p>';
+  }
+};
+
+function placeLabel() { return S.place ? 'En ' + S.place.name : 'Según tu ubicación'; }
+
+async function refreshWeather() {
+  if (S.weatherMode !== 'auto') { W.mode = 'manual'; wStatus = 'Temperatura puesta a mano.'; renderWeatherBtns(); return; }
+  wBusy = true;
+  renderWeatherBtns();
+  const cache = await db.get('weather').catch(() => null);
+  const samePlace = c => c && ((S.place && c.place === S.place.name) || (!S.place && !c.place));
+  try {
+    let pos;
+    if (S.place) pos = S.place;
+    else {
+      try { pos = await getPosition(); } catch (e) { throw Object.assign(new Error('ubicación'), { geo: true, code: e && e.code }); }
+    }
+    const f = await fetchForecast(pos.lat, pos.lon);
+    f.place = S.place ? S.place.name : null;
+    await db.set('weather', f).catch(() => {});
+    applyForecast(f);
+    wStatus = `${placeLabel()}. Sensación térmica media de 8:00 a 22:00. Actualizado a las ${hhmm(f.fetchedAt)}.`;
+  } catch (e) {
+    if (cacheUsable(cache) && samePlace(cache)) {
+      applyForecast(cache);
+      wStatus = `Sin conexión. Previsión guardada de las ${hhmm(cache.fetchedAt)}.`;
+    } else {
+      W.mode = 'manual';
+      wStatus = e.geo
+        ? (e.code === 1 ? 'Sin permiso de ubicación. Busca tu ciudad o ajusta la temperatura a mano.' : 'No se pudo saber tu ubicación. Busca tu ciudad o ajusta la temperatura a mano.')
+        : 'No se pudo consultar el tiempo. Ajusta la temperatura a mano.';
+    }
+  }
+  wBusy = false;
+  renderWeatherBtns();
+  weatherChanged();
+}
+
+// Al abrir: primero la previsión guardada de hoy, si la hay, y luego se actualiza.
+async function loadCachedWeather() {
+  if (S.weatherMode !== 'auto') { W.mode = 'manual'; wStatus = 'Temperatura puesta a mano.'; return; }
+  const cache = await db.get('weather').catch(() => null);
+  const same = cache && ((S.place && cache.place === S.place.name) || (!S.place && !cache.place));
+  if (cacheUsable(cache) && same) {
+    applyForecast(cache);
+    wStatus = `Previsión de las ${hhmm(cache.fetchedAt)}. Actualizando.`;
+  } else {
+    wStatus = 'Consultando el tiempo.';
+  }
+}
 
 function renderOcc() {
   mkChips($('#occChips'), Object.entries(OCC), v => S.occ === v, v => { S.occ = v; saveState(); seen.clear(); next(); });
@@ -464,7 +579,10 @@ async function boot() {
   applyTheme();
   askPersist();
   renderOcc();
+  await loadCachedWeather();
+  renderWeatherBtns();
   next();
+  refreshWeather();
 }
 
 boot();

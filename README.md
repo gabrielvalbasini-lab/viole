@@ -9,7 +9,7 @@ la API gratuita de Open Meteo.
 ## Estructura
 
 ```
-app/                 la web que se publica (HTML, CSS, JS, iconos, fuentes, service worker)
+app/                 la web que se publica (HTML, CSS, JS, iconos, service worker)
   js/catalog.js      tipos, planes, abrigo, paleta de colores y prendas de ejemplo
   js/color.js        Lab, CIEDE2000, nombre de color, k medias y detección (puro, probado en Node)
   js/detect.js       enlace entre el lienzo del navegador y color.js; tocar para tomar color
@@ -29,23 +29,25 @@ reference/           prototipo original
 
 ## Diseño
 
-Paleta Petrol Luxury: lienzo blanco #FFFFFF, tarjetas Cool Mist Gray #F0F3F6, texto Midnight Slate
-#111416, botones, navegación activa y logo en Petrol Blue #0E5A73, chips elegidos en Steel Blue #467B90 con
-texto blanco (4,67:1) y detalles en Editorial Coral #FF5A5F. El coral solo se usa como adorno (filete de la
-explicación, punto del color elegido) porque sobre blanco se queda en 2,93:1, por debajo del mínimo para texto.
-Modo oscuro con la variante de la paleta (#111416, #1C2329, #F0F3F6) y azules aclarados para que se lean.
+Aspecto de app de iOS con la paleta Petrol Luxury: fondo agrupado Cool Mist Gray #F0F3F6 con tarjetas blancas
+de esquinas redondeadas, texto Midnight Slate #111416, títulos de sección, botones principales y logo en Petrol
+Blue #0E5A73, botones secundarios tintados de ese azul y detalles en Editorial Coral #FF5A5F. El coral solo se usa
+como adorno (filete de la explicación, corazón de Me gusta, punto del color elegido) porque sobre blanco se queda
+en 2,93:1, por debajo del mínimo para texto. Modo oscuro con #111416, #1C2329 y azules aclarados.
 
-Estilo de revista con fuentes libres: nombre en Playfair Display Black (trazo grueso), titulares en
-Libre Caslon, texto en Source Serif 4 y etiquetas en Libre Franklin. No se usan fuentes ni logotipos de
-ningún periódico real, que tienen licencia propia. El logo es una percha de alambre del revés: los hombros
-forman la V y el gancho cuelga del vértice. Se dibuja en `app/icons/mark.js` (las otras propuestas están en
-`reference/propuestas-logo.html`).
+Letra del sistema (SF Pro en iPhone, la fuente por defecto en otros móviles), con la escala de texto de iOS en rem
+para que crezca si se elige un tamaño de texto mayor en Ajustes. No se incluye ningún archivo de fuente. Cabecera
+como un título grande de iOS: el logo con "iole" y debajo la fecha en gris; al bajar aparece una barra compacta
+translúcida con el nombre. Barra de pestañas flotante de cristal, chips y botones en cápsula, interruptores y
+control segmentado con forma de iOS. No se usa ningún logotipo ni recurso de Apple.
 
-Pantalla Hoy: el outfit en fichas del mismo tamaño, tres por fila; el tiempo en una línea con un enlace
-Cambiar que abre el ajuste; los planes en una fila que se desliza; Me gusta, No me gusta y Otra propuesta
-como iconos, y Me lo pongo hoy como único botón principal. Secciones en una barra fija abajo, como las apps
-del móvil. Las prendas aparecen con una pequeña animación al cambiar de propuesta (se quita si el móvil
-tiene activado reducir movimiento).
+El logo es una percha de alambre del revés: los hombros forman la V y el gancho cuelga del vértice. Se dibuja en
+`app/icons/mark.js` (las otras propuestas están en `reference/propuestas-logo.html`).
+
+Pantalla Hoy: los planes en una fila que se desliza, el outfit en fichas del mismo tamaño, tres por fila; el tiempo
+en una línea con un enlace Cambiar que abre el ajuste; Me gusta, No me gusta y Otra propuesta como botones con
+icono, y Me lo pongo hoy como único botón principal. Las prendas aparecen con una pequeña animación al cambiar de
+propuesta (se quita si el móvil tiene activado reducir movimiento).
 
 ## Comandos
 
@@ -163,4 +165,3 @@ que se abre la app. Si cambias la lista de archivos de `app/sw.js`, sube tambié
 * **Pruebas en iPhone con matices:** las pruebas de WebKit no cubren el service worker ni la descarga de la
   copia (Playwright no lo permite); esas dos partes se probaron en Chromium. Conviene una prueba manual en
   un iPhone real después de publicar.
-* **Fuentes solo con caracteres latinos básicos,** suficiente para español.

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Viole</title>
 <meta name="description" content="Qué ponerte hoy según el tiempo, el plan y tu armario.">
-<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#F0F3F6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111416" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14,38 +14,37 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="preload" href="fonts/source-serif-4-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
+<div class="navbar" id="navbar" aria-hidden="true"><span>Viole</span></div>
 <main class="app">
-  <header class="masthead">
-    <div class="masthead-top">
-      <span></span>
+  <header class="masthead" id="masthead">
+    <div class="mh-row">
       <h1 aria-label="Viole"><svg viewBox="80 92 352 372" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M108 120L256 352L404 120" stroke-width="34"/><path d="M108 120C190 142 322 142 404 120" stroke-width="12"/><path d="M256 352V384C256 426 222 446 196 432C178 422 176 400 192 392" stroke-width="22"/></svg><span aria-hidden="true">iole</span></h1>
       <button class="icon-btn" id="themeBtn" type="button" aria-label="Cambiar entre modo claro y oscuro">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 7a5 5 0 0 0 0 10z" fill="currentColor"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 4.5a7.5 7.5 0 0 0 0 15z" fill="currentColor"/></svg>
       </button>
     </div>
-    <div class="dateline"><span id="today"></span><span>Qué me pongo hoy</span></div>
+    <p class="mh-date" id="today"></p>
   </header>
 
   <section id="viewToday" class="view" role="tabpanel" aria-labelledby="tabToday">
+    <div class="plans bar" id="occChips" role="group" aria-label="Plan de hoy"></div>
+    <h2 class="sec">Outfit de hoy</h2>
     <div class="card" id="outfitCard">
-      <h2>Outfit de hoy</h2>
       <button class="wx" id="wxLine" type="button" aria-expanded="false" aria-controls="weatherCard">
         <b id="tempVal">15°</b><span id="tempDesc">Fresquito</span><span class="wx-edit">Cambiar</span>
       </button>
-      <div class="plans" id="occChips" role="group" aria-label="Plan de hoy"></div>
       <div id="outfitBody"></div>
     </div>
     <div class="card" id="weatherCard" hidden>
-      <div class="card-head"><h2>Tiempo de hoy</h2><button class="btn link" id="wxClose" type="button">Cerrar</button></div>
+      <div class="card-head"><h3>Tiempo de hoy</h3><button class="btn link" id="wxClose" type="button">Cerrar</button></div>
       <p class="status" id="weatherStatus"></p>
       <div id="manualBox" hidden>
         <label class="lbl" for="temp">Temperatura</label>
         <input type="range" id="temp" min="-2" max="38" step="1" aria-label="Temperatura en grados">
-        <label class="switch" style="margin-top:12px"><input type="checkbox" id="rain"> Hoy llueve</label>
+        <label class="switch"><span>Hoy llueve</span><input type="checkbox" role="switch" id="rain"></label>
       </div>
       <div class="row" id="weatherBtns"></div>
       <div id="cityBox" hidden>
@@ -64,20 +63,20 @@
       <p>Las prendas de ejemplo sirven para ver cómo funciona. Quítalas cuando hayas añadido las tuyas.</p>
       <button class="btn small" id="clearEx" type="button">Quitar ejemplos</button>
     </div>
+    <h2 class="sec">Añadir prendas</h2>
     <div class="card" id="addCard">
-      <div id="addStart">
-        <h2 style="margin-bottom:12px">Añadir prendas</h2>
+      <div id="addStart" class="stack">
         <div class="add-btns">
           <label class="btn primary" for="fileCamera">Hacer foto</label>
           <label class="btn" for="fileGallery">Elegir fotos</label>
         </div>
         <input class="vh" type="file" id="fileCamera" accept="image/*" capture="environment">
         <input class="vh" type="file" id="fileGallery" accept="image/*" multiple>
-        <button class="btn link" id="addNoPhoto" type="button" style="margin-top:8px">Añadir sin foto</button>
+        <button class="btn link" id="addNoPhoto" type="button">Añadir sin foto</button>
         <p class="note">Salen mejor con la prenda estirada sobre un fondo liso y con luz de día.</p>
       </div>
-      <form id="itemForm" hidden style="display:flex;flex-direction:column;gap:14px">
-        <div class="card-head"><h2 id="formTitle">Nueva prenda</h2><span class="progress" id="formProgress"></span></div>
+      <form id="itemForm" class="stack" hidden>
+        <div class="card-head"><h3 id="formTitle">Nueva prenda</h3><span class="progress" id="formProgress"></span></div>
         <div id="photoWrap" class="photo-box" hidden>
           <canvas id="photoCanvas" aria-label="Foto de la prenda. Toca para tomar el color de ese punto."></canvas>
           <span class="mark" id="pickMark" hidden></span>
@@ -86,8 +85,10 @@
         <div><span class="lbl">Tipo</span><div class="row" id="fCat"></div></div>
         <div id="suggBox" hidden><span class="lbl">Colores detectados</span><div class="sugg" id="fSugg"></div></div>
         <div><span class="lbl" id="colorLbl">Color</span><div class="row" id="fColor"></div></div>
-        <label class="switch"><input type="checkbox" id="fPattern"> Estampado o varios colores</label>
-        <div><span class="lbl">Abrigo</span><div class="row" id="fWarm"></div></div>
+        <div class="group">
+          <label class="switch"><span>Estampado o varios colores</span><input type="checkbox" role="switch" id="fPattern"></label>
+        </div>
+        <div><span class="lbl">Abrigo</span><div class="seg" id="fWarm"></div></div>
         <div><span class="lbl">Sirve para</span><div class="row" id="fOcc"></div></div>
         <div><label class="lbl" for="fName">Nombre (opcional)</label>
           <input class="field" id="fName" type="text" maxlength="40" placeholder="Por ejemplo: jersey gris"></div>
@@ -98,23 +99,23 @@
         </div>
       </form>
     </div>
+    <h2 class="sec" id="closetTitle">Prendas</h2>
+    <div class="plans bar" id="filterChips" role="group" aria-label="Filtrar por tipo"></div>
     <div class="card">
-      <h2 id="closetTitle">Prendas</h2>
-      <div class="plans" id="filterChips" role="group" aria-label="Filtrar por tipo"></div>
       <div class="grid" id="grid"></div>
       <p class="note">Toca una prenda para editarla. Tu armario se guarda solo en este dispositivo.</p>
     </div>
+    <h2 class="sec">Planes</h2>
     <div class="card" id="plansCard">
-      <h2>Planes</h2>
       <p class="note">Cambia los nombres a tu gusto, por ejemplo Trabajo por Uni. Las prendas conservan sus planes.</p>
-      <div class="plan-list" id="planList"></div>
+      <div class="group plan-list" id="planList"></div>
       <form class="search" id="planForm">
         <input class="field" id="planInput" type="text" maxlength="20" autocomplete="off" placeholder="Nuevo plan" aria-label="Nombre del nuevo plan">
         <button class="btn small" type="submit">Añadir</button>
       </form>
     </div>
+    <h2 class="sec">Copia de seguridad</h2>
     <div class="card" id="backupCard">
-      <h2>Copia de seguridad</h2>
       <p class="note">Tu armario solo vive en este móvil. Guarda una copia de vez en cuando para no perderlo si cambias de móvil o borras los datos del navegador.</p>
       <div class="btns">
         <button class="btn" id="exportBtn" type="button">Guardar copia</button>
@@ -128,7 +129,7 @@
 </main>
 <nav class="tabs" role="tablist" aria-label="Secciones">
   <button role="tab" id="tabToday" aria-selected="true" aria-controls="viewToday">
-    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle class="fillable" cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
     <span>Hoy</span>
   </button>
   <button role="tab" id="tabCloset" aria-selected="false" aria-controls="viewCloset">

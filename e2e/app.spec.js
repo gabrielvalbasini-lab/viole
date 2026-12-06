@@ -210,7 +210,7 @@ test('modo oscuro y pantalla de inicio sin errores', async ({ page }) => {
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(bg).toBe('rgb(17, 20, 22)');
   await page.click('#themeBtn');
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(255, 255, 255)');
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(240, 243, 246)');
   expect(errors).toEqual([]);
 });
 

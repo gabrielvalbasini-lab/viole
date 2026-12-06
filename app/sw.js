@@ -1,5 +1,5 @@
 // Service worker: guarda la app para abrirla sin conexión. El tiempo siempre se pide a la red.
-const VERSION = 'viole-v5';
+const VERSION = 'viole-v6';
 const SHELL = [
   './',
   'index.html',
@@ -20,17 +20,6 @@ const SHELL = [
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
   'icons/apple-touch-icon.png',
-  'fonts/playfair-display-latin-900-normal.woff2',
-  'fonts/libre-caslon-text-latin-400-normal.woff2',
-  'fonts/libre-caslon-text-latin-400-italic.woff2',
-  'fonts/libre-caslon-text-latin-700-normal.woff2',
-  'fonts/source-serif-4-latin-400-normal.woff2',
-  'fonts/source-serif-4-latin-400-italic.woff2',
-  'fonts/source-serif-4-latin-600-normal.woff2',
-  'fonts/libre-franklin-latin-400-normal.woff2',
-  'fonts/libre-franklin-latin-500-normal.woff2',
-  'fonts/libre-franklin-latin-600-normal.woff2',
-  'fonts/libre-franklin-latin-700-normal.woff2',
 ];
 
 self.addEventListener('install', e => {

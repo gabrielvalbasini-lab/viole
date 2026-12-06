@@ -90,8 +90,14 @@ function tile(i, attrs = '', compact = false) {
 
 /* ---------- fecha de la cabecera ---------- */
 function renderDate() {
-  const t = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const t = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
   $('#today').textContent = t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/* ---------- barra compacta: aparece cuando el título grande sale de la pantalla ---------- */
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver(([e]) => { $('#navbar').classList.toggle('on', !e.isIntersecting); }, { rootMargin: '-44px 0px 0px 0px' })
+    .observe($('#masthead h1'));
 }
 
 /* ---------- tema ---------- */

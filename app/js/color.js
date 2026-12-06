@@ -221,7 +221,10 @@ export function detectColors(data, w, h, opts = {}) {
 
   const byName = new Map();
   for (const g of kept) {
-    const { name } = nameLab(g.lab);
+    // Las fotos con poca luz apagan los colores: se realza un 30 % la saturación antes de nombrar.
+    // Valor elegido con la mitad de las fotos de test-photos y comprobado con la otra mitad.
+    const boost = opts.chromaBoost ?? 1.3;
+    const { name } = nameLab([g.lab[0], g.lab[1] * boost, g.lab[2] * boost]);
     const e = byName.get(name);
     if (e) { e.score += g.score; if (g.score > e.best) { e.best = g.score; e.lab = g.lab; } }
     else byName.set(name, { name, score: g.score, best: g.score, lab: g.lab });

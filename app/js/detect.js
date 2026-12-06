@@ -4,10 +4,11 @@ import { drawScaled } from './image.js';
 
 export const DETECT_SIDE = 64;
 
-export function detectFromCanvas(canvas) {
-  const small = drawScaled(canvas, DETECT_SIDE);
+export function detectFromCanvas(canvas, opts = {}) {
+  // Sin suavizado: al reducir, los estampados finos no se mezclan en un gris que no existe en la prenda.
+  const small = drawScaled(canvas, DETECT_SIDE, opts.smooth ?? false);
   const { data } = small.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, small.width, small.height);
-  return detectColors(data, small.width, small.height);
+  return detectColors(data, small.width, small.height, opts);
 }
 
 // Color medio de un cuadradito alrededor del punto tocado.

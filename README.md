@@ -113,12 +113,23 @@ que se abre la app. Si cambias la lista de archivos de `app/sw.js`, sube tambié
 ## Lo que no hace (lista honesta)
 
 * **No reconoce el tipo de prenda.** Tipo, abrigo y plan se eligen a mano siempre.
-* **La detección de color no está medida con fotos reales todavía.** `test-photos/` está vacía, así que no
-  hay tasa real. Las pruebas usan imágenes sintéticas, que son mucho más fáciles que una foto de anuncio.
-  Cuando añadas fotos, `npm run eval:colors` da la cifra real. Fallará sobre todo con: fondos del mismo
-  color que la prenda, prendas puestas donde manda la piel o el pelo, sombras fuertes (tienden a negro o
-  marrón), luz cálida (blancos que salen beige), estampados, y la frontera vaquero, azul marino y azul.
-  Tocar la foto es el método fiable.
+* **La detección de color acierta a menudo, pero no siempre.** Medida con 109 fotos reales de anuncios de
+  Vinted (ropa de mujer, talla M), etiquetadas a ojo por Claude antes de ejecutar la detección:
+
+  | | Antes del ajuste | Ahora |
+  |---|---|---|
+  | Color principal igual a la etiqueta principal | 55 % | 61 % |
+  | Color principal aceptable (caqui, camel, granate admiten dos nombres) | 72 % | 81 % |
+  | Algún color correcto entre las 3 muestras | 83 % | 93 % |
+  | Algún color correcto ya marcado | 81 % | 90 % |
+
+  El ajuste (reducir la foto sin suavizado y realzar un 30 % la saturación) se eligió mirando solo las fotos
+  impares y se comprobó con las pares, que no se usaron para ajustar: allí el color aceptable pasó del 76 % al
+  83 % y las 3 muestras del 85 % al 93 %. Aun así son las mismas 109 fotos y la misma persona etiquetando, así
+  que con otras fotos la cifra puede bajar. Uno de cada cinco colores principales sale mal: sobre todo blancos
+  que salen gris o beige con poca luz, beiges que salen marrón, rosas apagados que salen marrón y granates
+  entre rojo, marrón y morado. Tocar la foto sigue siendo el método fiable.
+  Las fotos no se suben al repositorio; `test-photos/etiquetas.json` sí, por si quieres corregir alguna etiqueta.
 * **No sincroniza entre dispositivos ni tiene cuentas.** Todo vive en un solo móvil. Si se borran los datos
   del navegador o se cambia de móvil sin copia, el armario se pierde.
 * **La copia de seguridad es manual.** La app recuerda la fecha de la última, pero no la hace sola.

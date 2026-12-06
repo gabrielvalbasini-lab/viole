@@ -16,13 +16,14 @@ export async function loadBitmap(blob) {
   });
 }
 
-export function drawScaled(src, maxSide) {
+export function drawScaled(src, maxSide, smooth = true) {
   const w = src.width, h = src.height;
   const r = Math.min(1, maxSide / Math.max(w, h));
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(w * r));
   c.height = Math.max(1, Math.round(h * r));
   const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingEnabled = smooth;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(src, 0, 0, c.width, c.height);
   return c;

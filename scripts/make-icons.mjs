@@ -4,9 +4,9 @@ import { writeFile } from 'node:fs/promises';
 import { markSVG } from '../app/icons/mark.js';
 
 const BG = '#0E5A73';   // Petrol Blue
-const FG = '#FAFAFC';   // Alabaster White
+const FG = '#FFFFFF';
 const svg = (size, maskable) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="${size}" height="${size}">` +
-  `<rect width="512" height="512" ${maskable ? '' : 'rx="112"'} fill="${BG}"/>${markSVG(FG, { scale: maskable ? 0.64 : 0.84, dy: 2 })}</svg>`;
+  `<rect width="512" height="512" ${maskable ? '' : 'rx="112"'} fill="${BG}"/>${markSVG(FG, { scale: maskable ? 0.62 : 0.8, dy: 0 })}</svg>`;
 
 await writeFile('app/icons/icon.svg', svg(512, false));
 const out = [['icon-192.png', 192, false], ['icon-512.png', 512, false], ['icon-maskable-512.png', 512, true], ['apple-touch-icon.png', 180, true]];

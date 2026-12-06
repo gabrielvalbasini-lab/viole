@@ -78,3 +78,4 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:6px 0 0}
 .results{display:flex;flex-direction:column;gap:6px}
 .results button{text-align:left}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center;z-index:20}
+#addCard{scroll-margin-top:80px}

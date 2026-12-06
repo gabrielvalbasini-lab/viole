@@ -1,6 +1,8 @@
 import { CATS, SHORT, SHOW_ORDER, OCC, WARM, COLORS, SIL, sampleItems } from './catalog.js';
 import { db, askPersist } from './db.js';
 import { processPhoto, loadBitmap, drawScaled } from './image.js';
+import { preselect } from './color.js';
+import { detectFromCanvas, pickColor } from './detect.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -207,8 +209,27 @@ function renderForm() {
   renderColors();
 }
 
-// Hook para la detección de color: se rellena en el paso de color.
-async function analyzeDraft() { draft.sugg = []; }
+// Detección automática: propone hasta 3 colores y deja marcados los más probables.
+function analyzeDraft(select = true) {
+  try { draft.sugg = detectFromCanvas(draft.canvas); } catch (e) { draft.sugg = []; }
+  if (select) draft.colors = preselect(draft.sugg);
+}
+
+// Tocar la foto toma el color de ese punto y lo pone como color principal.
+$('#photoCanvas').addEventListener('click', e => {
+  if (!draft || !draft.canvas) return;
+  const c = e.currentTarget, r = c.getBoundingClientRect();
+  const x = (e.clientX - r.left) * (c.width / r.width), y = (e.clientY - r.top) * (c.height / r.height);
+  const { name } = pickColor(c, x, y);
+  draft.colors = [name, ...draft.colors.filter(n => n !== name)].slice(0, MAX_COLORS);
+  if (!draft.sugg.some(s => s.name === name)) draft.sugg = [{ name, share: 1 }, ...draft.sugg].slice(0, 4);
+  const m = $('#pickMark');
+  m.style.left = (e.clientX - r.left) + 'px';
+  m.style.top = (e.clientY - r.top) + 'px';
+  m.hidden = false;
+  renderColors();
+  toast('Color tomado: ' + name + '.');
+});
 
 async function startQueue(files) {
   queue = [...files].filter(f => f.type.startsWith('image/') || !f.type);
@@ -225,7 +246,7 @@ async function nextInQueue() {
   try {
     const r = await processPhoto(f);
     Object.assign(draft, { photo: r.photo, thumb: r.thumb, canvas: r.canvas });
-    await analyzeDraft();
+    analyzeDraft();
   } catch (e) {
     toast('No se pudo leer esa foto. Prueba con otra.');
     queueDone++;
@@ -239,7 +260,7 @@ async function openEdit(it) {
   queue = []; queueTotal = 0; queueDone = 0;
   draft = { ...it, colors: [...it.colors], occ: [...it.occ], isNew: false, canvas: null, sugg: [] };
   if (it.photo) {
-    try { draft.canvas = drawScaled(await loadBitmap(it.photo), 800); } catch (e) { draft.canvas = null; }
+    try { draft.canvas = drawScaled(await loadBitmap(it.photo), 800); analyzeDraft(false); } catch (e) { draft.canvas = null; }
   }
   renderForm();
   showForm(true);

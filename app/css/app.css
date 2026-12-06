@@ -196,6 +196,8 @@ input[type=range]{width:100%;accent-color:var(--primary);margin:4px 0 0}
 .search .field{flex:1}
 .results{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .results button{justify-content:flex-start;text-align:left}
+.results .city{flex-direction:column;align-items:flex-start;gap:1px;padding-top:8px;padding-bottom:8px}
+.results .city small{font-size:.765rem;font-weight:400;color:var(--muted)}
 #addCard{scroll-margin-top:70px}
 #plansCard{scroll-margin-top:110px}
 

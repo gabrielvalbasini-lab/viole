@@ -156,7 +156,9 @@ que se abre la app. Si cambias la lista de archivos de `app/sw.js`, sube tambié
   la misma fecha de los 3 años anteriores (archivo de Open Meteo; media de sensación térmica y lluvia si llovió
   1 mm o más en al menos la mitad de los años), marcada como aproximada. El outfit de cada día sale del mismo
   motor que Hoy, con ventaja para volver a usar lo que ya va en la maleta (parte de abajo 2, calzado 3, jersey 2,
-  abrigo 2,5) y sin repetir parte de arriba o vestido en días seguidos, para llevar menos ropa. La maleta es la
+  abrigo 2,5). La parte de arriba o el vestido que ya sale otro día resta 6 puntos por cada día, y 8, 4 o 2 más
+  si es el día de al lado o está a 2 o 3 días, y nunca se repite un outfit entero, para que no salga lo mismo
+  aunque haya un favorito que gusta mucho. La maleta es la
   lista de prendas sin repetir, con casillas para ir marcando. Cada día tiene su botón Otra. Al abrir el viaje se
   vuelve a mirar el tiempo si había estimaciones que ya tienen previsión o si la previsión tiene más de 3 horas;
   los días cuyo tiempo cambia 3 grados o pasa a llover (o deja) reciben un outfit nuevo. Durante el viaje, Hoy

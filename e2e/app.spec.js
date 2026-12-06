@@ -379,7 +379,13 @@ async function planTripTo(page, start, end) {
   await expect(page.locator('#tripStatus')).toHaveText('Escribe el destino y toca Buscar.');
   await page.fill('#tripCity', 'Murcia');
   await page.click('#tripCityBtn');
-  await page.click('#tripCityResults [data-i="0"]');
+  // La ciudad y la región van en líneas distintas, sin pegarse.
+  const first = page.locator('#tripCityResults [data-i="0"]');
+  await expect(first.locator('span')).toHaveText('Murcia');
+  await expect(first.locator('small')).toHaveText('Región de Murcia, España');
+  const [a, b] = await Promise.all([first.locator('span').boundingBox(), first.locator('small').boundingBox()]);
+  expect(b.y).toBeGreaterThanOrEqual(a.y + a.height - 1);
+  await first.click();
   await expect(page.locator('#tripCityResults')).toContainText('Destino: Murcia, Región de Murcia, España.');
   await page.fill('#tripStart', start);
   await page.fill('#tripEnd', end);

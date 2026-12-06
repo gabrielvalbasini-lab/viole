@@ -2,7 +2,7 @@
 // Puro (sin navegador) para probarlo en Node. Usa el mismo motor que Hoy, con dos ajustes:
 // las prendas que ya van en la maleta y se pueden repetir (abajo, calzado, jersey, abrigo) tienen ventaja,
 // y las de arriba y los vestidos no se repiten en días seguidos.
-import { candidates, pickNext, REPEAT_DAYS } from './engine.js';
+import { candidates, pickNext } from './engine.js';
 import { SHOW_ORDER } from './catalog.js';
 import { addDays, daysBetween } from './weather.js';
 
@@ -10,7 +10,10 @@ export const MAX_TRIP_DAYS = 14;
 export const MAX_AHEAD_DAYS = 365;
 // Ventaja de volver a usar algo que ya va en la maleta, por tipo.
 export const REUSE = { bottom: 2, shoes: 3, mid: 2, coat: 2.5 };
-const DAY = 864e5;
+// Una parte de arriba o un vestido que ya sale otro día del viaje resta TOP_REPEAT por cada día, y más si ese
+// día está cerca (NEAR[0] si es el día de al lado). Así no gana siempre lo que más gusta o el favorito.
+export const TOP_REPEAT = 6;
+export const NEAR = [8, 4, 2];
 
 export function tripProblem(start, end, today) {
   if (!start || !end) return 'Elige las fechas de ida y vuelta.';
@@ -22,24 +25,31 @@ export function tripProblem(start, end, today) {
   return null;
 }
 
-// Contexto del motor para el día i: lo usado otros días cuenta como usado (arriba y vestidos)
-// o como ya metido en la maleta (lo demás).
+// Contexto del motor para el día i: lo que sale otros días resta (arriba y vestidos)
+// o suma porque ya va en la maleta (lo demás). Lo que se puso en casa antes del viaje no cuenta.
 function dayCtx(base, day, i, plan) {
-  const worn = {}, bonus = {};
+  const bonus = {};
   plan.forEach((ids, j) => {
     if (j === i || !ids) return;
     for (const id of ids) {
       const it = base.byId.get(id);
       if (!it) continue;
-      if (REUSE[it.cat]) bonus[id] = REUSE[it.cat];
-      else if (Math.abs(j - i) < REPEAT_DAYS) worn[id] = Math.max(worn[id] || 0, (j < i ? j : i - (j - i)) * DAY);
+      if (REUSE[it.cat]) { bonus[id] = REUSE[it.cat]; continue; }
+      bonus[id] = (bonus[id] || 0) - TOP_REPEAT - (NEAR[Math.abs(j - i) - 1] || 0);
     }
   });
   return {
     temp: day.temp, tempMin: day.tempMin, rain: day.rain,
     occ: base.occ, occName: base.occName, favs: base.favs, score: base.score, pair: base.pair,
-    worn, bonus, now: i * DAY, rng: base.rng,
+    worn: {}, bonus, now: 0, rng: base.rng,
   };
+}
+
+const keyOf = ids => ids.slice().sort().join('|');
+// La mejor propuesta que no sea exactamente igual que la de otro día (si hay alguna así).
+function bestNew(list, plan, i) {
+  const used = new Set(plan.filter((ids, j) => ids && j !== i).map(keyOf));
+  return list.find(o => !used.has(o.key)) || list[0];
 }
 
 /**
@@ -53,8 +63,9 @@ export function planTrip(all, days, base) {
   for (let i = 0; i < days.length; i++) {
     const r = candidates(all, dayCtx(b, days[i], i, plan));
     if (r.err) return { err: r.err };
-    plan[i] = r.list[0].items.map(x => x.id);
-    why[i] = r.list[0].why;
+    const o = bestNew(r.list, plan, i);
+    plan[i] = o.items.map(x => x.id);
+    why[i] = o.why;
   }
   return { days: days.map((d, i) => ({ ...d, items: plan[i], why: why[i] })) };
 }
@@ -62,9 +73,11 @@ export function planTrip(all, days, base) {
 /** La mejor propuesta para un día con lo que llevan los demás días (por ejemplo, si cambia el tiempo). */
 export function bestForDay(all, trip, i, base) {
   const b = { ...base, byId: new Map(all.map(x => [x.id, x])) };
-  const r = candidates(all, dayCtx(b, trip.days[i], i, trip.days.map(d => d.items)));
+  const plan = trip.days.map(d => d.items);
+  const r = candidates(all, dayCtx(b, trip.days[i], i, plan));
   if (r.err) return { err: r.err };
-  return { items: r.list[0].items.map(x => x.id), why: r.list[0].why };
+  const o = bestNew(r.list, plan, i);
+  return { items: o.items.map(x => x.id), why: o.why };
 }
 
 /** Otra propuesta para un día, sin repetir las ya vistas (seen: Set de claves). */
@@ -73,7 +86,8 @@ export function replanDay(all, trip, i, base, seen) {
   const plan = trip.days.map(d => d.items);
   const r = candidates(all, dayCtx(b, trip.days[i], i, plan));
   if (r.err) return { err: r.err };
-  seen.add(plan[i].slice().sort().join('|'));
+  seen.add(keyOf(plan[i]));
+  plan.forEach((ids, j) => { if (j !== i && ids) seen.add(keyOf(ids)); });
   const o = pickNext(r.list, seen);
   return { items: o.items.map(x => x.id), why: o.why };
 }

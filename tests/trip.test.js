@@ -5,6 +5,7 @@ import {
   addDays, daysBetween, dateRange, yearsBack, summarizeDay, estimateDays, splitTripDates, archiveURL, tripForecastURL,
 } from '../app/js/weather.js';
 import { mulberry32 } from '../app/js/color.js';
+import { applyFeedback } from '../app/js/engine.js';
 import { sampleItems } from '../app/js/catalog.js';
 
 const base = (o = {}) => ({ occ: 'casual', occName: 'Casual', favs: [], score: {}, pair: {}, rng: mulberry32(7), ...o });
@@ -139,4 +140,23 @@ test('viaje guardado: limpia lo que no vale y se olvida pasado un día de la vue
   assert.equal(normTrip(raw, '2026-12-15', ids), null);
   assert.equal(normTrip({ ...raw, place: null }, '2026-12-06'), null);
   assert.equal(normTrip(null), null);
+});
+
+test('aunque haya un favorito que gusta mucho, no sale lo mismo todos los días', () => {
+  const all = sampleItems();
+  const byId = new Map(all.map(i => [i.id, i]));
+  const top = all.find(i => i.cat === 'top'), bot = all.find(i => i.cat === 'bottom'), sh = all.find(i => i.cat === 'shoes');
+  const st = { score: {}, pair: {} };
+  applyFeedback(st, [top, bot, sh], 1);
+  applyFeedback(st, [top, bot, sh], 1);
+  const favs = [{ id: 'f', name: 'F', items: [top.id, bot.id, sh.id] }];
+  const days = dateRange('2026-12-12', '2026-12-16').map(d => day(d, 16, 12));
+  for (let seed = 1; seed <= 20; seed++) {
+    const r = planTrip(all, days, base({ favs, score: st.score, pair: st.pair, rng: mulberry32(seed) }));
+    const keys = r.days.map(d => d.items.slice().sort().join('|'));
+    assert.equal(new Set(keys).size, keys.length, 'ningún día igual que otro');
+    const tops = r.days.map(d => d.items.find(id => ['top', 'dress'].includes(byId.get(id).cat)));
+    for (let i = 1; i < tops.length; i++) assert.notEqual(tops[i], tops[i - 1], 'la misma parte de arriba dos días seguidos');
+    assert.ok(tops.filter(t => t === top.id).length <= 2, 'el favorito como mucho dos veces en cinco días');
+  }
 });

@@ -272,6 +272,9 @@ $('#temp').oninput = e => {
 $('#rain').onchange = e => { S.manualRain = e.target.checked; saveState(); weatherChanged(); };
 
 /* ---------- tiempo automático ---------- */
+// Resultado del buscador: la ciudad y debajo, aparte, la región y el país.
+const cityButton = (c, i) => `<button class="btn small city" type="button" data-i="${i}"><span>${esc(c.name)}</span>${c.detail ? `<small>${esc(c.detail)}</small>` : ''}</button>`;
+
 let wStatus = '';
 let wBusy = false;
 let cityOpen = false;
@@ -317,7 +320,7 @@ $('#cityForm').onsubmit = async e => {
   try {
     const list = await searchCity(q);
     box.innerHTML = list.length
-      ? list.map((c, i) => `<button class="btn small" type="button" data-i="${i}">${esc(c.name)}${c.detail ? ' <span class="note">' + esc(c.detail) + '</span>' : ''}</button>`).join('')
+      ? list.map((c, i) => cityButton(c, i)).join('')
       : '<p class="note">No se encontró esa ciudad.</p>';
     box.onclick = ev => {
       const b = ev.target.closest('[data-i]');
@@ -931,7 +934,7 @@ async function tripSearch() {
   try {
     const list = await searchCity(q);
     box.innerHTML = list.length
-      ? list.map((c, i) => `<button class="btn small" type="button" data-i="${i}">${esc(c.name)}${c.detail ? ' <span class="note">' + esc(c.detail) + '</span>' : ''}</button>`).join('')
+      ? list.map((c, i) => cityButton(c, i)).join('')
       : '<p class="note">No se encontró esa ciudad.</p>';
     box.onclick = ev => {
       const b = ev.target.closest('[data-i]');

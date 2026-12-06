@@ -3,7 +3,7 @@ import { chromium } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 import { markSVG } from '../app/icons/mark.js';
 
-const BG = '#0E5A73';   // Petrol Blue
+const BG = '#5B3A8C';   // violeta ciruela
 const FG = '#FFFFFF';
 const svg = (size, maskable) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="${size}" height="${size}">` +
   `<rect width="512" height="512" ${maskable ? '' : 'rx="112"'} fill="${BG}"/>${markSVG(FG, { scale: maskable ? 0.62 : 0.8, dy: 0 })}</svg>`;

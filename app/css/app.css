@@ -1,31 +1,31 @@
-/* Viole con aspecto de app de iOS y la paleta Petrol Luxury.
+/* Viole con aspecto de app de iOS y la paleta Violeta.
    Letra del sistema (SF Pro en iPhone), escala de texto de iOS en rem para respetar el tamaño de texto
-   elegido en el móvil, fondo agrupado gris con tarjetas blancas y barra de pestañas de cristal flotante.
-   El coral no llega a 4,5:1 sobre blanco: solo se usa como detalle, nunca para texto. */
+   elegido en el móvil, fondo agrupado lila muy claro con tarjetas blancas y barra de pestañas de cristal flotante.
+   El melocotón no llega a 4,5:1 sobre blanco: solo se usa como detalle, nunca para texto. */
 :root{
-  --bg:#F0F3F6;          /* Cool Mist Gray: fondo de la página */
+  --bg:#F4F2F7;          /* lila casi blanco: fondo de la página */
   --card:#FFFFFF;        /* tarjetas */
-  --fill:#F0F3F6;        /* rellenos dentro de las tarjetas: chips, campos, fotos */
+  --fill:#F1EEF5;        /* rellenos dentro de las tarjetas: chips, campos, fotos */
   --raised:#FFFFFF;      /* segmento elegido */
-  --ink:#111416;         /* Midnight Slate */
-  --muted:#56626C;
-  --sep:rgba(17,20,22,.13);
-  --primary:#0E5A73;     /* Petrol Blue */
+  --ink:#1A1622;         /* tinta violeta muy oscura */
+  --muted:#5F5869;
+  --sep:rgba(26,22,34,.13);
+  --primary:#5B3A8C;     /* violeta ciruela: botones, títulos, logo */
   --primary-ink:#FFFFFF;
-  --tint:rgba(14,90,115,.11);
-  --accent:#FF5A5F;      /* Editorial Coral, solo detalles */
+  --tint:rgba(91,58,140,.11);
+  --accent:#F2A07B;      /* melocotón, solo detalles */
   --bad:#B3261E;
   --bad-tint:rgba(179,38,30,.09);
   --switch-off:rgba(120,120,128,.2);
   --glass:rgba(255,255,255,.8);
   --glass-line:rgba(255,255,255,.75);
-  --pill:rgba(17,20,22,.07);
-  --shadow:0 8px 30px rgba(17,20,22,.13);
+  --pill:rgba(26,22,34,.07);
+  --shadow:0 8px 30px rgba(26,22,34,.13);
   --sys:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,"Helvetica Neue",Arial,sans-serif;
   --round:ui-rounded,"SF Pro Rounded",var(--sys);
   color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111416;--card:#1C2329;--fill:#26303A;--raised:#3A4651;--ink:#F0F3F6;--muted:#9AA7B1;--sep:rgba(240,243,246,.14);--primary:#6FB3CC;--primary-ink:#111416;--tint:rgba(111,179,204,.16);--bad:#FF8A8D;--bad-tint:rgba(255,138,141,.12);--switch-off:rgba(120,120,128,.36);--glass:rgba(28,35,41,.8);--glass-line:rgba(255,255,255,.12);--pill:rgba(255,255,255,.1);--shadow:0 8px 30px rgba(0,0,0,.45);color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#111416;--card:#1C2329;--fill:#26303A;--raised:#3A4651;--ink:#F0F3F6;--muted:#9AA7B1;--sep:rgba(240,243,246,.14);--primary:#6FB3CC;--primary-ink:#111416;--tint:rgba(111,179,204,.16);--bad:#FF8A8D;--bad-tint:rgba(255,138,141,.12);--switch-off:rgba(120,120,128,.36);--glass:rgba(28,35,41,.8);--glass-line:rgba(255,255,255,.12);--pill:rgba(255,255,255,.1);--shadow:0 8px 30px rgba(0,0,0,.45);color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141118;--card:#201B27;--fill:#2C2635;--raised:#433A4F;--ink:#F4F2F7;--muted:#A69DB3;--sep:rgba(244,242,247,.14);--primary:#C2A8EC;--primary-ink:#141118;--tint:rgba(194,168,236,.16);--bad:#FF8A8D;--bad-tint:rgba(255,138,141,.12);--switch-off:rgba(120,120,128,.36);--glass:rgba(32,27,39,.8);--glass-line:rgba(255,255,255,.12);--pill:rgba(255,255,255,.1);--shadow:0 8px 30px rgba(0,0,0,.45);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141118;--card:#201B27;--fill:#2C2635;--raised:#433A4F;--ink:#F4F2F7;--muted:#A69DB3;--sep:rgba(244,242,247,.14);--primary:#C2A8EC;--primary-ink:#141118;--tint:rgba(194,168,236,.16);--bad:#FF8A8D;--bad-tint:rgba(255,138,141,.12);--switch-off:rgba(120,120,128,.36);--glass:rgba(32,27,39,.8);--glass-line:rgba(255,255,255,.12);--pill:rgba(255,255,255,.1);--shadow:0 8px 30px rgba(0,0,0,.45);color-scheme:dark}
 
 /* 1rem es el texto normal de iOS (17 px) y crece con el tamaño de texto del sistema */
 html{font-size:17px;-webkit-text-size-adjust:100%}

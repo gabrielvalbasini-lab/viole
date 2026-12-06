@@ -29,11 +29,12 @@ reference/           prototipo original
 
 ## Diseño
 
-Aspecto de app de iOS con la paleta Petrol Luxury: fondo agrupado Cool Mist Gray #F0F3F6 con tarjetas blancas
-de esquinas redondeadas, texto Midnight Slate #111416, títulos de sección, botones principales y logo en Petrol
-Blue #0E5A73, botones secundarios tintados de ese azul y detalles en Editorial Coral #FF5A5F. El coral solo se usa
-como adorno (filete de la explicación, corazón de Me gusta, punto del color elegido) porque sobre blanco se queda
-en 2,93:1, por debajo del mínimo para texto. Modo oscuro con #111416, #1C2329 y azules aclarados.
+Aspecto de app de iOS con la paleta Violeta, por el nombre: fondo agrupado lila casi blanco #F4F2F7 con
+tarjetas blancas de esquinas redondeadas, texto en tinta violeta muy oscura #1A1622, títulos de sección, botones
+principales, logo e icono en violeta ciruela #5B3A8C, botones secundarios tintados de ese violeta y detalles en
+melocotón #F2A07B. El melocotón solo se usa como adorno (filete de la explicación, corazón de Me gusta, punto del
+color elegido) porque sobre blanco no llega al contraste mínimo para texto. Modo oscuro con #141118, #201B27 y un
+lila claro #C2A8EC para lo que antes era violeta. Todo el texto cumple al menos 4,5:1.
 
 Letra del sistema (SF Pro en iPhone, la fuente por defecto en otros móviles), con la escala de texto de iOS en rem
 para que crezca si se elige un tamaño de texto mayor en Ajustes. No se incluye ningún archivo de fuente. Cabecera

@@ -5,7 +5,8 @@
 //   temp,        temperatura que decide el nivel de abrigo (media del día)
 //   tempMin,     temperatura que decide la chaqueta (mínima del día); si falta, se usa temp
 //   rain,        true si hay lluvia probable
-//   occ,         plan elegido: casual, trabajo, elegante o deporte
+//   occ,         id del plan elegido (casual, trabajo... o uno creado por la usuaria)
+//   occName,     nombre del plan para la explicación; si falta, el de serie
 //   score,       { idPrenda: puntos }      aprendido con Me gusta y No me gusta
 //   pair,        { 'idA~idB': puntos }     aprendido por parejas de prendas
 //   worn,        { idPrenda: marcaDeTiempo } última vez que se puso
@@ -80,7 +81,8 @@ export function scoreOutfit(items, base, coat, ctx) {
     // El jersey no suma por servir para el plan, para no ganar siempre a la chaqueta; sí resta si no sirve.
     if (i.occ.includes(ctx.occ)) s += i === mid ? 0 : 1; else { mism++; s -= 2; }
   }
-  if (!mism && OCC[ctx.occ]) why.push('sirve para ' + OCC[ctx.occ].toLowerCase());
+  const occName = ctx.occName ?? OCC[ctx.occ];
+  if (!mism && occName) why.push('sirve para ' + occName.toLowerCase());
 
   // Color
   const chrom = chromaticColors(items);

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildBackup, parseBackup, backupFileName } from '../app/js/backup.js';
+import { defaultPlans } from '../app/js/plans.js';
 
 const PHOTO = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
 const item = (o = {}) => ({ id: 'a', name: 'Jersey', cat: 'top', colors: ['rojo'], pattern: false, warm: 3, occ: ['casual'], example: false, createdAt: 5, photo: PHOTO, thumb: PHOTO, ...o });
@@ -10,7 +11,7 @@ test('ida y vuelta conserva prendas, fotos y aprendizaje', () => {
   const json = JSON.stringify(buildBackup([item()], state, new Date('2026-12-06T10:00:00Z')));
   const r = parseBackup(json);
   assert.deepEqual(r.items, [item()]);
-  assert.deepEqual(r.state, { score: { a: 2 }, pair: { 'a~b': -1 }, worn: { a: 123 }, occ: 'trabajo', last: { cat: 'top', warm: 3, occ: ['casual'] } });
+  assert.deepEqual(r.state, { score: { a: 2 }, pair: { 'a~b': -1 }, worn: { a: 123 }, plans: defaultPlans(), occ: 'trabajo', last: { cat: 'top', warm: 3, occ: ['casual'] } });
   assert.equal(r.skipped, 0);
   assert.ok(!json.includes('theme'));
 });
@@ -45,9 +46,19 @@ test('limpia datos raros y salta prendas inservibles', () => {
   assert.deepEqual(p.occ, ['casual']);
   assert.deepEqual(old.colors, ['negro']);
   assert.deepEqual(r.state.score, { x: 4 });
-  assert.equal(r.state.occ, undefined);
+  assert.equal(r.state.occ, 'casual'); // plan desconocido: el primero
 });
 
 test('nombre de archivo con la fecha', () => {
   assert.match(backupFileName(new Date(2026, 11, 6, 12)), /^viole-2026-12-06\.json$/);
+});
+
+test('la copia guarda los planes propios y las prendas que los usan', () => {
+  const plans = [{ id: 'casual', name: 'Casual' }, { id: 'p1', name: 'Uni' }];
+  const state = { score: {}, pair: {}, worn: {}, occ: 'p1', last: { cat: 'top', warm: 2, occ: ['p1'] }, plans };
+  const r = parseBackup(JSON.stringify(buildBackup([item({ occ: ['p1', 'trabajo'] })], state)));
+  assert.deepEqual(r.state.plans, plans);
+  assert.equal(r.state.occ, 'p1');
+  assert.deepEqual(r.items[0].occ, ['p1']);
+  assert.deepEqual(r.state.last.occ, ['p1']);
 });

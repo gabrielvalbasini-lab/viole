@@ -14,6 +14,7 @@ app/                 la web que se publica (HTML, CSS, JS, iconos, fuentes, serv
   js/color.js        Lab, CIEDE2000, nombre de color, k medias y detección (puro, probado en Node)
   js/detect.js       enlace entre el lienzo del navegador y color.js; tocar para tomar color
   js/engine.js       motor de sugerencias portado del prototipo (puro, probado en Node)
+  js/plans.js        planes editables: añadir, renombrar y quitar (puro, probado en Node)
   js/weather.js      Open Meteo: previsión, resumen de 8:00 a 22:00, búsqueda de ciudad
   js/backup.js       exportar e importar el armario en JSON con las fotos
   js/db.js           IndexedDB (prendas y fotos, estado, última previsión)
@@ -39,6 +40,12 @@ Libre Caslon, texto en Source Serif 4 y etiquetas en Libre Franklin. No se usan 
 ningún periódico real, que tienen licencia propia. El logo es una percha de alambre del revés: los hombros
 forman la V y el gancho cuelga del vértice. Se dibuja en `app/icons/mark.js` (las otras propuestas están en
 `reference/propuestas-logo.html`).
+
+Pantalla Hoy: el outfit en fichas del mismo tamaño, tres por fila; el tiempo en una línea con un enlace
+Cambiar que abre el ajuste; los planes en una fila que se desliza; Me gusta, No me gusta y Otra propuesta
+como iconos, y Me lo pongo hoy como único botón principal. Secciones en una barra fija abajo, como las apps
+del móvil. Las prendas aparecen con una pequeña animación al cambiar de propuesta (se quita si el móvil
+tiene activado reducir movimiento).
 
 ## Comandos
 
@@ -109,6 +116,9 @@ que se abre la app. Si cambias la lista de archivos de `app/sw.js`, sube tambié
 * **Tiempo:** sensación térmica por horas de 8:00 a 22:00 de hoy. La media decide el nivel de abrigo; la
   mínima decide la chaqueta. Lluvia si la probabilidad máxima del tramo llega al 50 %. Coordenadas
   redondeadas a 2 decimales. Sin conexión usa la previsión guardada del mismo día y dice a qué hora se obtuvo.
+* **Planes:** Casual, Trabajo, Elegante y Deporte de serie. En **Mi armario > Planes** se pueden renombrar
+  (por ejemplo Trabajo por Uni), añadir hasta 8 o quitar. Al quitar uno, las prendas que solo servían para él
+  pasan al primer plan de la lista. Los planes viajan en la copia de seguridad.
 * **Outfit:** 500 combinaciones al azar puntuadas con las reglas del prototipo (abrigo necesario
   1 + (25 − t) / 8, plan, colores, doble vaquero, prendas usadas en los últimos 4 días, Me gusta y No me gusta
   por prenda y por pareja) y se muestra la mejor no vista.

@@ -1,10 +1,11 @@
 // Copia de seguridad: el armario completo, fotos incluidas, en un único archivo JSON.
 // Las fotos viajan como data URL. Estas funciones no tocan el navegador y se prueban en Node.
-import { CATS, OCC, COLORS } from './catalog.js';
+import { CATS, COLORS } from './catalog.js';
+import { normPlans } from './plans.js';
 
 export const BACKUP_APP = 'quemepongo';
 export const BACKUP_VERSION = 1;
-const STATE_FIELDS = ['score', 'pair', 'worn', 'occ', 'last'];
+const STATE_FIELDS = ['score', 'pair', 'worn', 'occ', 'last', 'plans'];
 
 export function buildBackup(items, state, now = new Date()) {
   const st = {};
@@ -44,13 +45,17 @@ export function parseBackup(text) {
   try { data = typeof text === 'string' ? JSON.parse(text) : text; } catch (e) { throw new Error('El archivo no es una copia válida.'); }
   if (!data || data.app !== BACKUP_APP || !Array.isArray(data.items)) throw new Error('El archivo no es una copia de Viole.');
   if (data.version > BACKUP_VERSION) throw new Error('La copia es de una versión más nueva de la app. Actualiza la app y vuelve a probar.');
+  const s = data.state || {};
+  // Las copias antiguas no traen planes: se usan los de siempre.
+  const plans = normPlans(s.plans);
+  const planIds = new Set(plans.map(p => p.id));
   const items = [];
   let skipped = 0;
   const ids = new Set();
   for (const r of data.items) {
     if (!r || !CATS[r.cat]) { skipped++; continue; }
     const colors = (Array.isArray(r.colors) ? r.colors : r.color ? [r.color] : []).filter(c => COLORS[c]).slice(0, 3);
-    const occ = (Array.isArray(r.occ) ? r.occ : []).filter(o => OCC[o]);
+    const occ = (Array.isArray(r.occ) ? r.occ : []).filter(o => planIds.has(o));
     if ((!colors.length && !r.pattern) || !occ.length) { skipped++; continue; }
     let id = typeof r.id === 'string' && r.id ? r.id.slice(0, 40) : null;
     if (!id || ids.has(id)) id = 'i' + items.length + '_' + Math.random().toString(36).slice(2, 7);
@@ -69,14 +74,14 @@ export function parseBackup(text) {
       thumb: isDataImage(r.thumb) ? r.thumb : isDataImage(r.photo) ? r.photo : null,
     });
   }
-  const s = data.state || {};
   const state = {
     score: numMap(s.score, 4),
     pair: numMap(s.pair, 3),
     worn: numMap(s.worn),
+    plans,
   };
-  if (OCC[s.occ]) state.occ = s.occ;
-  if (s.last && CATS[s.last.cat]) state.last = { cat: s.last.cat, warm: [1, 2, 3].includes(s.last.warm) ? s.last.warm : 2, occ: (s.last.occ || []).filter(o => OCC[o]) };
-  if (state.last && !state.last.occ.length) state.last.occ = ['casual'];
+  state.occ = planIds.has(s.occ) ? s.occ : plans[0].id;
+  if (s.last && CATS[s.last.cat]) state.last = { cat: s.last.cat, warm: [1, 2, 3].includes(s.last.warm) ? s.last.warm : 2, occ: (s.last.occ || []).filter(o => planIds.has(o)) };
+  if (state.last && !state.last.occ.length) state.last.occ = [plans[0].id];
   return { items, state, skipped };
 }

@@ -38,8 +38,15 @@ test('al abrir: tiempo automático y un outfit explicado', async ({ page }) => {
   expect(u.searchParams.get('latitude')).toBe('40.42');
   expect(u.searchParams.get('longitude')).toBe('-3.70');
   // con frío lleva jersey y abrigo
-  await expect(page.locator('#outfitCard .tile', { hasText: 'Jersey ·' })).toHaveCount(1);
-  await expect(page.locator('#outfitCard .tile', { hasText: 'Abrigo ·' })).toHaveCount(1);
+  await expect(page.locator('#outfitCard .tile[data-cat="mid"]')).toHaveCount(1);
+  await expect(page.locator('#outfitCard .tile[data-cat="coat"]')).toHaveCount(1);
+  // el ajuste del tiempo está plegado y se abre desde la línea del tiempo
+  await expect(page.locator('#weatherCard')).toBeHidden();
+  await page.click('#wxLine');
+  await expect(page.locator('#weatherCard')).toBeVisible();
+  await expect(page.locator('#wRefresh')).toBeVisible();
+  await page.click('#wxClose');
+  await expect(page.locator('#weatherCard')).toBeHidden();
   await expect(page.locator('#why')).toHaveText(/^[A-ZÁÉÍÓÚ].*\.$/);
   await noHorizontalScroll(page);
 });
@@ -136,6 +143,34 @@ test('me gusta, no me gusta, otra propuesta y me lo pongo hoy', async ({ page })
   await expect.poll(() => page.locator('#outfitCard .tile').allTextContents()).not.toEqual(before);
   await page.click('#bDislike');
   await expect(page.locator('#toast')).toContainText('saldrá menos');
+});
+
+test('planes: renombrar, añadir y quitar', async ({ page }) => {
+  await mockWeather(page);
+  await page.goto('/');
+  await page.click('#occChips #editPlans');
+  await expect(page.locator('#plansCard')).toBeVisible();
+  await page.locator('#planList [data-id="trabajo"]').fill('Uni');
+  await page.locator('#planList [data-id="trabajo"]').press('Enter');
+  await page.locator('#planList [data-id="trabajo"]').blur();
+  await expect(page.locator('#toast')).toContainText('Plan renombrado');
+  await page.fill('#planInput', 'Fiesta');
+  await page.click('#planForm button');
+  await expect(page.locator('#planList .plan-row')).toHaveCount(5);
+  await page.click('#planList [data-del="deporte"]');
+  await page.click('#planList [data-del="deporte"]');
+  await expect(page.locator('#toast')).toContainText(/Deporte quitado\. \d prendas? pasan? a Casual\./);
+  await expect(page.locator('#planList .plan-row')).toHaveCount(4);
+  // El formulario de prenda y la pestaña Hoy usan los nombres nuevos.
+  await page.click('#grid [aria-label="Editar Camiseta blanca"]');
+  await expect(page.locator('#fOcc .chip')).toHaveText(['Casual', 'Uni', 'Elegante', 'Fiesta']);
+  await page.click('#fCancel');
+  await page.click('#tabToday');
+  await page.click('#occChips [data-v="trabajo"]');
+  await expect(page.locator('#why')).toContainText('sirve para uni');
+  await page.waitForTimeout(400); // el estado se guarda con un pequeño retraso
+  await page.reload();
+  await expect(page.locator('#occChips .chip[aria-pressed="true"]')).toHaveText('Uni');
 });
 
 test('copia de seguridad: guardar y recuperar', async ({ page, browser }, info) => {

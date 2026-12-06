@@ -1,4 +1,5 @@
-import { CATS, SHORT, SHOW_ORDER, OCC, WARM, COLORS, SIL, sampleItems } from './catalog.js';
+import { CATS, SHORT, SHOW_ORDER, WARM, COLORS, SIL, sampleItems } from './catalog.js';
+import { defaultPlans, normPlans, addPlan, renamePlan, removePlan } from './plans.js';
 import { db, askPersist } from './db.js';
 import { processPhoto, loadBitmap, drawScaled, blobToDataURL, dataURLToBlob } from './image.js';
 import { buildBackup, parseBackup, backupFileName } from './backup.js';
@@ -24,8 +25,11 @@ const S = {
   weatherMode: 'auto',
   place: null,
   lastBackup: 0,
+  plans: defaultPlans(),
 };
-const STATE_KEYS = ['score', 'pair', 'worn', 'occ', 'manualTemp', 'manualRain', 'last', 'theme', 'seeded', 'weatherMode', 'place', 'lastBackup'];
+const STATE_KEYS = ['score', 'pair', 'worn', 'occ', 'manualTemp', 'manualRain', 'last', 'theme', 'seeded', 'weatherMode', 'place', 'lastBackup', 'plans'];
+const planEntries = () => S.plans.map(p => [p.id, p.name]);
+const planName = id => (S.plans.find(p => p.id === id) || {}).name;
 
 let saveT;
 function saveState() {
@@ -78,12 +82,10 @@ function art(i) {
   const col = COLORS[i.colors[0]] || COLORS.gris;
   return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SIL[i.cat]}" fill="${col.hex}" stroke="rgba(0,0,0,.28)" stroke-width=".6" stroke-linejoin="round"/></svg>`;
 }
-function colorLabel(i) {
-  if (i.pattern) return 'estampado';
-  return i.colors.join(', ') || 'sin color';
-}
-function tile(i, attrs = '') {
-  return `<button type="button" class="tile" ${attrs}><span class="pic">${art(i)}${i.example ? '<span class="tag">Ejemplo</span>' : ''}</span><span class="cap"><small>${esc(SHORT[i.cat])} · ${esc(colorLabel(i))}</small>${esc(i.name)}</span></button>`;
+// Ficha de prenda. En el outfit solo lleva el nombre; en el armario también el tipo. El color ya se ve en la foto.
+function tile(i, attrs = '', compact = false) {
+  const small = compact ? '' : `<small>${esc(SHORT[i.cat])}</small>`;
+  return `<button type="button" class="tile" data-cat="${esc(i.cat)}" ${attrs}><span class="pic">${art(i)}</span><span class="cap">${small}<span class="nm">${esc(i.name)}</span></span></button>`;
 }
 
 /* ---------- fecha de la cabecera ---------- */
@@ -113,23 +115,40 @@ function weatherCtx() {
   return { temp: S.manualTemp, tempMin: S.manualTemp, rain: S.manualRain };
 }
 
+let wxOpen = false;
+// El ajuste del tiempo se queda plegado salvo que se abra a mano o haga falta poner la temperatura.
+function needsManual() { return W.mode !== 'auto' && !(wBusy && S.weatherMode === 'auto'); }
+function updateWxPanel() {
+  const open = wxOpen || needsManual();
+  $('#weatherCard').hidden = !open;
+  $('#wxLine').setAttribute('aria-expanded', open);
+}
+
 function renderWeather() {
   const w = weatherCtx();
   $('#tempVal').textContent = w.temp + '°';
   let d = tempWord(w.temp);
   if (W.mode === 'auto' && w.tempMin !== w.temp) d += ', mínima ' + w.tempMin + '°';
   if (w.rain) d += ', lluvia';
+  if (W.mode === 'auto' && S.place) d += ' · ' + S.place.name;
   $('#tempDesc').textContent = d;
-  $('#manualBox').hidden = W.mode === 'auto' || (wBusy && S.weatherMode === 'auto');
+  $('#manualBox').hidden = !needsManual();
   $('#temp').value = S.manualTemp;
   $('#rain').checked = S.manualRain;
+  updateWxPanel();
 }
+$('#wxLine').onclick = () => {
+  wxOpen = !(wxOpen || needsManual());
+  updateWxPanel();
+  if (wxOpen) $('#weatherCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+};
+$('#wxClose').onclick = () => { wxOpen = false; cityOpen = false; renderWeatherBtns(); updateWxPanel(); };
 
 let cur = null, err = null, notes = [], liked = false, wornToday = false;
 const seen = new Set();
 
 function next() {
-  const ctx = { ...weatherCtx(), occ: S.occ, score: S.score, pair: S.pair, worn: S.worn, now: Date.now(), rng: Math.random };
+  const ctx = { ...weatherCtx(), occ: S.occ, occName: planName(S.occ), score: S.score, pair: S.pair, worn: S.worn, now: Date.now(), rng: Math.random };
   const r = candidates(S.items, ctx);
   if (r.err) { err = r.err; cur = null; notes = []; return renderToday(); }
   err = null;
@@ -140,27 +159,38 @@ function next() {
   renderToday();
 }
 
+const ICON = {
+  like: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.1 4.1 0 0 1 12 7.4a4.1 4.1 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/></svg>',
+  dislike: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',
+  next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 11a7.5 7.5 0 0 1 13.2-4.3M19 3.5v4h-4M19.5 13a7.5 7.5 0 0 1-13.2 4.3M5 20.5v-4h4"/></svg>',
+};
+let shownKey = null;
+
 function renderToday() {
   renderWeather();
-  const box = $('#outfitCard');
+  const box = $('#outfitBody');
   if (err) {
-    box.innerHTML = `<h2>Outfit de hoy</h2><p class="empty">${esc(err)}</p><button class="btn primary" type="button" id="goCloset">Ir a mi armario</button>`;
+    shownKey = null;
+    box.innerHTML = `<p class="empty">${esc(err)}</p><button class="btn primary" type="button" id="goCloset">Ir a mi armario</button>`;
     $('#goCloset').onclick = () => showTab('closet');
     return;
   }
-  if (!cur) { box.innerHTML = '<p class="empty">Preparando tu outfit.</p>'; return; }
+  if (!cur) { box.innerHTML = `<div class="outfit n3 skel" role="status" aria-label="Preparando tu outfit">${'<span class="ph"></span>'.repeat(3)}</div>`; return; }
   const items = [...cur.items].sort((a, b) => SHOW_ORDER.indexOf(a.cat) - SHOW_ORDER.indexOf(b.cat));
+  const fresh = cur.key !== shownKey;
+  shownKey = cur.key;
+  const ex = cur.items.some(i => i.example);
   box.innerHTML = `
-    <h2>Outfit de hoy</h2>
-    <div class="outfit">${items.map(i => tile(i, `data-edit="${esc(i.id)}" aria-label="${esc(i.name)}"`)).join('')}</div>
+    <div class="outfit n${items.length}${fresh ? ' in' : ''}">${items.map(i => tile(i, `data-edit="${esc(i.id)}" aria-label="${esc(i.name)}"`, true)).join('')}</div>
     <p class="why" id="why">${esc(explain(cur))}</p>
     ${notes.map(n => `<p class="note">${esc(n)}</p>`).join('')}
-    <div class="btns">
-      <button class="btn" type="button" id="bLike" aria-pressed="${liked}">${liked ? 'Te gusta' : 'Me gusta'}</button>
-      <button class="btn" type="button" id="bDislike">No me gusta</button>
-      <button class="btn" type="button" id="bNext">Otra propuesta</button>
-      <button class="btn primary" type="button" id="bWear" aria-pressed="${wornToday}">${wornToday ? 'Anotado para hoy' : 'Me lo pongo hoy'}</button>
-    </div>`;
+    ${ex ? '<p class="note">Incluye prendas de ejemplo. Añade las tuyas en Mi armario.</p>' : ''}
+    <div class="acts">
+      <button class="act" type="button" id="bLike" aria-pressed="${liked}">${ICON.like}<span>${liked ? 'Te gusta' : 'Me gusta'}</span></button>
+      <button class="act" type="button" id="bDislike">${ICON.dislike}<span>No me gusta</span></button>
+      <button class="act" type="button" id="bNext">${ICON.next}<span>Otra propuesta</span></button>
+    </div>
+    <button class="btn primary" type="button" id="bWear" aria-pressed="${wornToday}">${wornToday ? 'Anotado para hoy' : 'Me lo pongo hoy'}</button>`;
   $('#bNext').onclick = next;
   $('#bDislike').onclick = () => {
     applyFeedback(S, cur.items, -1);
@@ -218,6 +248,7 @@ function applyForecast(f) {
 }
 
 function renderWeatherBtns() {
+  updateWxPanel();
   const b = [];
   if (S.weatherMode === 'auto') {
     b.push(['wRefresh', wBusy ? 'Actualizando' : 'Actualizar']);
@@ -318,7 +349,15 @@ async function loadCachedWeather() {
 }
 
 function renderOcc() {
-  mkChips($('#occChips'), Object.entries(OCC), v => S.occ === v, v => { S.occ = v; saveState(); seen.clear(); next(); });
+  const el = $('#occChips');
+  el.innerHTML = S.plans.map(p => `<button type="button" class="chip" aria-pressed="${S.occ === p.id}" data-v="${esc(p.id)}">${esc(p.name)}</button>`).join('')
+    + '<button type="button" class="chip ghost" id="editPlans">Editar</button>';
+  el.onclick = e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.id === 'editPlans') { showTab('closet'); $('#plansCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    S.occ = b.dataset.v; saveState(); seen.clear(); renderOcc(); next();
+  };
 }
 
 /* ---------- vista Armario ---------- */
@@ -332,7 +371,8 @@ function renderCloset() {
   $('#grid').innerHTML = list.length
     ? list.map(i => tile(i, `data-edit="${esc(i.id)}" aria-label="Editar ${esc(i.name)}"`)).join('')
     : '<p class="empty">No hay prendas de este tipo todavía.</p>';
-  $('#clearEx').hidden = !S.items.some(i => i.example);
+  $('#exNotice').hidden = !S.items.some(i => i.example);
+  renderPlans();
   $('#backupLast').textContent = S.lastBackup
     ? 'Última copia: ' + new Date(S.lastBackup).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }) + '.'
     : 'Aún no has guardado ninguna copia.';
@@ -350,6 +390,60 @@ $('#clearEx').onclick = async () => {
   renderCloset();
   itemsChanged();
   toast('Prendas de ejemplo quitadas.');
+};
+
+/* ---------- planes ---------- */
+let planDel = null;
+function renderPlans() {
+  $('#planList').innerHTML = S.plans.map(p => `
+    <div class="plan-row">
+      <input class="field" type="text" maxlength="20" value="${esc(p.name)}" data-id="${esc(p.id)}" aria-label="Nombre del plan ${esc(p.name)}">
+      <button class="btn small" type="button" data-del="${esc(p.id)}" ${S.plans.length < 2 ? 'disabled' : ''}>${planDel === p.id ? 'Toca otra vez' : 'Quitar'}</button>
+    </div>`).join('');
+}
+function plansChanged() {
+  if (!S.plans.some(p => p.id === S.occ)) S.occ = S.plans[0].id;
+  S.last.occ = S.last.occ.filter(o => S.plans.some(p => p.id === o));
+  if (!S.last.occ.length) S.last.occ = [S.plans[0].id];
+  saveState();
+  renderOcc();
+  renderPlans();
+  itemsChanged();
+}
+$('#planList').addEventListener('change', e => {
+  const inp = e.target.closest('[data-id]');
+  if (!inp) return;
+  const r = renamePlan(S.plans, inp.dataset.id, inp.value);
+  if (r.err) { toast(r.err); renderPlans(); return; }
+  S.plans = r.plans;
+  plansChanged();
+  toast('Plan renombrado.');
+});
+$('#planList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-del]');
+  if (!b) return;
+  const id = b.dataset.del;
+  if (planDel !== id) { planDel = id; renderPlans(); return; }
+  planDel = null;
+  const name = planName(id);
+  const r = removePlan(S.plans, S.items, id);
+  if (r.err) { toast(r.err); renderPlans(); return; }
+  try { if (r.changed.length) await db.putItems(r.changed); } catch (err) { toast('No se pudo guardar. Revisa el espacio libre del móvil.'); return; }
+  const byId = new Map(r.changed.map(i => [i.id, i]));
+  S.items = S.items.map(i => byId.get(i.id) || i);
+  S.plans = r.plans;
+  plansChanged();
+  renderCloset();
+  toast(r.moved ? `${name} quitado. ${r.moved === 1 ? 'Una prenda pasa' : r.moved + ' prendas pasan'} a ${r.fallback.name}.` : `${name} quitado.`);
+});
+$('#planForm').onsubmit = e => {
+  e.preventDefault();
+  const r = addPlan(S.plans, $('#planInput').value, uid());
+  if (r.err) { toast(r.err); return; }
+  S.plans = r.plans;
+  $('#planInput').value = '';
+  plansChanged();
+  toast('Plan añadido. Márcalo en las prendas que sirvan para él.');
 };
 
 /* ---------- formulario de prenda ---------- */
@@ -413,7 +507,7 @@ function renderForm() {
   $('#formProgress').textContent = queueTotal > 1 ? `${queueDone + 1} de ${queueTotal}` : '';
   mkChips($('#fCat'), Object.entries(CATS), v => draft.cat === v, v => { draft.cat = v; });
   mkChips($('#fWarm'), Object.entries(WARM), v => String(draft.warm) === v, v => { draft.warm = +v; });
-  mkChips($('#fOcc'), Object.entries(OCC), v => draft.occ.includes(v), v => {
+  mkChips($('#fOcc'), planEntries(), v => draft.occ.includes(v), v => {
     draft.occ = draft.occ.includes(v) ? draft.occ.filter(x => x !== v) : [...draft.occ, v];
   });
   $('#fPattern').checked = draft.pattern;
@@ -633,6 +727,7 @@ function showTab(w) {
   $('#tabToday').setAttribute('aria-selected', today);
   $('#tabCloset').setAttribute('aria-selected', !today);
   if (!today) renderCloset();
+  window.scrollTo(0, 0);
 }
 $('#tabToday').onclick = () => showTab('today');
 $('#tabCloset').onclick = () => showTab('closet');
@@ -642,6 +737,8 @@ async function boot() {
   try {
     const st = await db.get('state');
     if (st) STATE_KEYS.forEach(k => { if (st[k] !== undefined) S[k] = st[k]; });
+    S.plans = normPlans(S.plans);
+    if (!S.plans.some(p => p.id === S.occ)) S.occ = S.plans[0].id;
     S.items = await db.allItems();
     // Antes el jersey y la sudadera de ejemplo eran partes de arriba.
     const moved = S.items.filter(i => i.example && (i.id === 'e2' || i.id === 'e5') && i.cat === 'top');

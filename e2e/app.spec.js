@@ -1,0 +1,203 @@
+import { test, expect } from '@playwright/test';
+
+// Previsión falsa de Open Meteo: hoy en Madrid, sensación de 4 a 12 grados y lluvia por la tarde.
+function forecast() {
+  const now = new Date(Date.now() + 3600e3);
+  const days = [0, 1].map(d => new Date(now.getTime() + d * 864e5).toISOString().slice(0, 10));
+  const time = [], at = [], pp = [];
+  for (const d of days) for (let h = 0; h < 24; h++) {
+    time.push(`${d}T${String(h).padStart(2, '0')}:00`);
+    at.push(Math.round(4 + (h / 24) * 12));
+    pp.push(h === 18 ? 80 : 5);
+  }
+  return { utc_offset_seconds: 3600, hourly: { time, apparent_temperature: at, precipitation_probability: pp } };
+}
+
+async function mockWeather(page, state = { mode: 'ok' }) {
+  const calls = [];
+  await page.context().route('https://api.open-meteo.com/**', route => {
+    calls.push(route.request().url());
+    if (state.mode === 'offline') return route.abort();
+    return route.fulfill({ json: forecast() });
+  });
+  return calls;
+}
+
+async function noHorizontalScroll(page) {
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(over).toBeLessThanOrEqual(0);
+}
+
+test('al abrir: tiempo automático y un outfit explicado', async ({ page }) => {
+  const calls = await mockWeather(page);
+  await page.goto('/');
+  await expect(page.locator('#weatherStatus')).toContainText('Según tu ubicación');
+  await expect(page.locator('#tempDesc')).toContainText('lluvia');
+  await expect(page.locator('#manualBox')).toBeHidden();
+  const u = new URL(calls[0]);
+  expect(u.searchParams.get('latitude')).toBe('40.42');
+  expect(u.searchParams.get('longitude')).toBe('-3.70');
+  await expect(page.locator('#outfitCard .tile')).toHaveCount(4); // con frío lleva abrigo
+  await expect(page.locator('#why')).toHaveText(/^Elegido por: /);
+  await noHorizontalScroll(page);
+});
+
+test('sin permiso de ubicación aparece el ajuste manual', async ({ browser }) => {
+  const ctx = await browser.newContext({ permissions: [] , viewport: { width: 375, height: 812 } });
+  const page = await ctx.newPage();
+  await mockWeather(page);
+  await page.goto('/');
+  await expect(page.locator('#manualBox')).toBeVisible();
+  await expect(page.locator('#weatherStatus')).toContainText(/ubicación/);
+  await page.locator('#temp').fill('30');
+  await expect(page.locator('#tempVal')).toHaveText('30°');
+  await expect(page.locator('#outfitCard .tile')).toHaveCount(3, { timeout: 5000 }); // con calor y sin lluvia, sin abrigo
+  await ctx.close();
+});
+
+test('sin conexión usa la previsión guardada e indica la hora', async ({ page }) => {
+  const state = { mode: 'ok' };
+  await mockWeather(page, state);
+  await page.goto('/');
+  await expect(page.locator('#weatherStatus')).toContainText('Actualizado');
+  state.mode = 'offline';
+  await page.reload();
+  await expect(page.locator('#weatherStatus')).toContainText(/Sin conexión\. Previsión guardada de las \d\d:\d\d\./);
+  await expect(page.locator('#manualBox')).toBeHidden();
+});
+
+test('alta de varias fotos seguidas con color detectado y tomado de la foto', async ({ page }) => {
+  await mockWeather(page);
+  await page.goto('/');
+  await page.click('#tabCloset');
+  await expect(page.locator('#closetTitle')).toHaveText('Prendas (16)');
+  await page.setInputFiles('#fileGallery', ['e2e/fixtures/prenda-roja.png', 'e2e/fixtures/zapato-negro.png']);
+  await expect(page.locator('#formProgress')).toHaveText('1 de 2');
+  await expect(page.locator('#fSugg .pick[aria-pressed="true"]').first()).toHaveText('rojo');
+  // Tocar el fondo toma su color y lo pone como principal.
+  const box = await page.locator('#photoCanvas').boundingBox();
+  await page.mouse.click(box.x + 8, box.y + 8);
+  await expect(page.locator('#colorLbl')).toHaveText(/^Color: beige/);
+  // Quitarlo otra vez tocando su muestra.
+  await page.click('#fColor [data-c="beige"]');
+  await expect(page.locator('#colorLbl')).toHaveText('Color: rojo');
+  await page.click('#fCat .chip[data-v="top"]');
+  await page.fill('#fName', 'Camiseta roja');
+  await page.click('#fSave');
+  await expect(page.locator('#formProgress')).toHaveText('2 de 2');
+  // Recuerda el último tipo usado.
+  await expect(page.locator('#fCat .chip[aria-pressed="true"]')).toHaveText('Parte de arriba');
+  await expect(page.locator('#fSugg .pick').first()).toHaveText('negro');
+  await page.click('#fCat .chip[data-v="shoes"]');
+  await page.click('#fSave');
+  await expect(page.locator('#itemForm')).toBeHidden();
+  await expect(page.locator('#closetTitle')).toHaveText('Prendas (18)');
+  await expect(page.locator('#grid img')).toHaveCount(2);
+  await noHorizontalScroll(page);
+
+  // Siguen ahí al recargar.
+  await page.reload();
+  await page.click('#tabCloset');
+  await expect(page.locator('#closetTitle')).toHaveText('Prendas (18)');
+});
+
+test('editar, borrar, quitar ejemplos y avisar de lo que falta', async ({ page }) => {
+  await mockWeather(page);
+  await page.goto('/');
+  await page.click('#tabCloset');
+  await page.click('#grid [aria-label="Editar Camiseta blanca"]');
+  await expect(page.locator('#formTitle')).toHaveText('Editar prenda');
+  await page.fill('#fName', 'Camiseta favorita');
+  await page.click('#fSave');
+  await expect(page.locator('#grid')).toContainText('Camiseta favorita');
+  await page.click('#grid [aria-label="Editar Camiseta favorita"]');
+  await page.click('#fDelete');
+  await expect(page.locator('#fDelete')).toHaveText('Toca otra vez para borrar');
+  await page.click('#fDelete');
+  await expect(page.locator('#closetTitle')).toHaveText('Prendas (15)');
+  await page.click('#clearEx');
+  await expect(page.locator('#closetTitle')).toHaveText('Prendas (0)');
+  await page.click('#tabToday');
+  await expect(page.locator('#outfitCard')).toContainText('Para proponerte un outfit falta una parte de arriba y una de abajo, o un vestido y algún calzado.');
+});
+
+test('me gusta, no me gusta, otra propuesta y me lo pongo hoy', async ({ page }) => {
+  await mockWeather(page);
+  await page.goto('/');
+  await expect(page.locator('#why')).toBeVisible();
+  await page.click('#bLike');
+  await expect(page.locator('#bLike')).toHaveAttribute('aria-pressed', 'true');
+  await page.click('#bWear');
+  await expect(page.locator('#bWear')).toHaveText('Anotado para hoy');
+  const before = await page.locator('#outfitCard .tile').allTextContents();
+  await page.click('#bNext');
+  await expect.poll(() => page.locator('#outfitCard .tile').allTextContents()).not.toEqual(before);
+  await page.click('#bDislike');
+  await expect(page.locator('#toast')).toContainText('saldrá menos');
+});
+
+test('copia de seguridad: guardar y recuperar', async ({ page, browser }, info) => {
+  test.skip(info.project.name === 'iphone', 'WebKit de Playwright no entrega descargas de enlaces blob');
+  await mockWeather(page);
+  await page.goto('/');
+  await page.click('#tabCloset');
+  await page.setInputFiles('#fileGallery', ['e2e/fixtures/prenda-roja.png']);
+  await page.click('#fSave');
+  await expect(page.locator('#closetTitle')).toHaveText('Prendas (17)');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#exportBtn')]);
+  expect(dl.suggestedFilename()).toMatch(/^que-me-pongo-\d{4}-\d\d-\d\d\.json$/);
+  const file = info.outputPath('copia.json');
+  await dl.saveAs(file);
+
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const p2 = await ctx.newPage();
+  await mockWeather(p2);
+  await p2.goto('/');
+  await p2.click('#tabCloset');
+  await p2.click('#clearEx');
+  await p2.setInputFiles('#importFile', file);
+  await expect(p2.locator('#backupStatus')).toContainText('La copia tiene 17 prendas');
+  await p2.click('#impYes');
+  await expect(p2.locator('#closetTitle')).toHaveText('Prendas (17)');
+  await expect(p2.locator('#grid img')).toHaveCount(1);
+  await ctx.close();
+});
+
+test('modo oscuro y pantalla de inicio sin errores', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await mockWeather(page);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  await expect(page.locator('#why')).toBeVisible();
+  const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  expect(bg).toBe('rgb(16, 17, 26)');
+  await page.click('#themeBtn');
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(238, 240, 247)');
+  expect(errors).toEqual([]);
+});
+
+test.describe('service worker', () => {
+  test.use({ serviceWorkers: 'allow' });
+  test('se abre sin conexión gracias al service worker', async ({ page, context }, info) => {
+  test.skip(info.project.name === 'iphone', 'Playwright no admite service workers en WebKit');
+  await mockWeather(page);
+  await page.goto('/');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await expect(page.locator('#why')).toBeVisible();
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('h1')).toHaveText('Qué me pongo');
+  await expect(page.locator('#outfitCard .tile').first()).toBeVisible();
+  await context.setOffline(false);
+  });
+});
+
+test('manifest e iconos para instalarla', async ({ request }) => {
+  const m = await (await request.get('/manifest.webmanifest')).json();
+  expect(m.display).toBe('standalone');
+  expect(m.lang).toBe('es');
+  for (const i of m.icons) expect((await request.get('/' + i.src)).status()).toBe(200);
+  expect((await request.get('/icons/apple-touch-icon.png')).status()).toBe(200);
+});

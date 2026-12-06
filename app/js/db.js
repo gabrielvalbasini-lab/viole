@@ -32,14 +32,35 @@ function run(store, mode, fn) {
   }));
 }
 
+// Las fotos se guardan como ArrayBuffer y no como Blob: Safari en modo privado y algunas
+// versiones de WebKit no aceptan Blob en IndexedDB.
+const PHOTO_FIELDS = ['photo', 'thumb'];
+
+async function pack(item) {
+  const out = { ...item };
+  for (const k of PHOTO_FIELDS) {
+    const b = item[k];
+    if (b && typeof b.arrayBuffer === 'function') out[k] = { type: b.type || 'image/jpeg', data: await b.arrayBuffer() };
+  }
+  return out;
+}
+
+function unpack(rec) {
+  const out = { ...rec };
+  for (const k of PHOTO_FIELDS) {
+    const v = rec[k];
+    if (v && v.data instanceof ArrayBuffer) out[k] = new Blob([v.data], { type: v.type });
+  }
+  return out;
+}
+
 export const db = {
-  allItems: () => run('items', 'readonly', st => st.getAll()).then(a => a || []),
-  putItem: item => run('items', 'readwrite', st => st.put(item)),
+  allItems: () => run('items', 'readonly', st => st.getAll()).then(a => (a || []).map(unpack)),
+  putItem: async item => { const r = await pack(item); return run('items', 'readwrite', st => st.put(r)); },
   deleteItem: id => run('items', 'readwrite', st => st.delete(id)),
-  putItems: items => run('items', 'readwrite', st => { items.forEach(i => st.put(i)); }),
-  clearItems: () => run('items', 'readwrite', st => st.clear()),
+  putItems: async items => { const rs = await Promise.all(items.map(pack)); return run('items', 'readwrite', st => { rs.forEach(i => st.put(i)); }); },
   // Borra y escribe en una sola transacción: si algo falla, no cambia nada.
-  replaceItems: items => run('items', 'readwrite', st => { st.clear(); items.forEach(i => st.put(i)); }),
+  replaceItems: async items => { const rs = await Promise.all(items.map(pack)); return run('items', 'readwrite', st => { st.clear(); rs.forEach(i => st.put(i)); }); },
   get: key => run('kv', 'readonly', st => st.get(key)),
   set: (key, val) => run('kv', 'readwrite', st => st.put(val, key)),
 };

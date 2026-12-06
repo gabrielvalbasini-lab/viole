@@ -2,3 +2,9 @@ node_modules/
 test-results/
 playwright-report/
 .DS_Store
+test-photos/*.jpg
+test-photos/*.jpeg
+test-photos/*.png
+test-photos/*.webp
+test-photos/*.JPG
+test-photos/*.PNG

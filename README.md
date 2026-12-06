@@ -1,0 +1,125 @@
+# Qué me pongo
+
+Web app instalable (PWA) para elegir cada día qué ponerse con la ropa del propio armario.
+Sin backend, sin cuentas, sin claves y sin IA: todo funciona en el móvil con código propio y
+la API gratuita de Open Meteo.
+
+## Estructura
+
+```
+app/                 la web que se publica (HTML, CSS, JS, iconos, fuentes, service worker)
+  js/catalog.js      tipos, planes, abrigo, paleta de colores y prendas de ejemplo
+  js/color.js        Lab, CIEDE2000, nombre de color, k medias y detección (puro, probado en Node)
+  js/detect.js       enlace entre el lienzo del navegador y color.js; tocar para tomar color
+  js/engine.js       motor de sugerencias portado del prototipo (puro, probado en Node)
+  js/weather.js      Open Meteo: previsión, resumen de 8:00 a 22:00, búsqueda de ciudad
+  js/backup.js       exportar e importar el armario en JSON con las fotos
+  js/db.js           IndexedDB (prendas y fotos, estado, última previsión)
+  js/image.js        redimensionado a 800 px y miniatura de 240 px
+  js/app.js          interfaz
+tests/               pruebas unitarias (node --test)
+e2e/                 pruebas de interfaz con Playwright en Pixel 7 (Chromium) e iPhone 14 (WebKit)
+test-photos/         fotos reales para medir la detección de color (ver LEEME.md)
+reference/           prototipo original
+```
+
+## Comandos
+
+```bash
+npm install
+npx playwright install chromium webkit
+npm test                 # pruebas unitarias
+npm run test:e2e         # pruebas de interfaz en viewport de móvil
+npm run eval:colors      # tasa de acierto de color con las fotos de test-photos/
+npm run serve            # http://localhost:5173 para probar en el ordenador
+```
+
+## Publicarla gratis
+
+### Opción A: GitHub Pages (se actualiza sola con cada cambio)
+
+1. Crea una cuenta gratuita en https://github.com y un repositorio nuevo llamado `que-me-pongo`
+   (público: GitHub Pages gratis lo exige). No marques ninguna opción de README ni licencia.
+2. En esta carpeta:
+
+   ```bash
+   git remote add origin https://github.com/TU_USUARIO/que-me-pongo.git
+   git branch -M main
+   git push -u origin main
+   ```
+
+3. En GitHub, entra en el repositorio, **Settings > Pages** y en **Source** elige **GitHub Actions**.
+4. Ve a la pestaña **Actions**: el flujo "Publicar en GitHub Pages" pasa las pruebas y publica la
+   carpeta `app/`. Si se lanzó antes del paso 3 y falló, pulsa **Re-run all jobs**.
+5. La app queda en `https://TU_USUARIO.github.io/que-me-pongo/` (con HTTPS, que la ubicación necesita).
+
+Las fotos de `test-photos/` no se suben al repositorio (están en `.gitignore`), porque son capturas de anuncios.
+
+### Opción B: Netlify Drop (sin Git, arrastrando una carpeta)
+
+1. Abre https://app.netlify.com/drop e inicia sesión con una cuenta gratuita.
+2. Arrastra la carpeta `app` (solo esa) a la página.
+3. Netlify te da una dirección `https://algo.netlify.app`. Puedes cambiar el nombre en
+   **Site configuration > Change site name**.
+4. Para publicar cambios, arrastra de nuevo la carpeta `app` en **Deploys**.
+
+## Instalarla en el móvil de tu hermana
+
+**iPhone (Safari, obligatorio en iPhone para instalar):**
+1. Abre la dirección en Safari.
+2. Toca el botón **Compartir** (cuadrado con flecha hacia arriba).
+3. Elige **Añadir a pantalla de inicio** y luego **Añadir**.
+4. Ábrela siempre desde el icono nuevo. La primera vez pedirá la ubicación: toca **Permitir**.
+
+**Android (Chrome):**
+1. Abre la dirección en Chrome.
+2. Toca el menú de tres puntos y elige **Instalar aplicación** (o **Añadir a pantalla de inicio**).
+3. Ábrela desde el icono y permite la ubicación.
+
+Importante en iPhone: instalarla en la pantalla de inicio no es opcional en la práctica. Safari puede
+borrar los datos de una web que no se ha abierto en 7 días; las apps añadidas a la pantalla de inicio
+quedan fuera de esa limpieza. Aun así, conviene guardar una copia de vez en cuando
+(**Mi armario > Copia de seguridad > Guardar copia**). En iPhone el archivo va a la app Archivos,
+carpeta Descargas; en Android, a Descargas. Para recuperarla, **Recuperar copia** y elegir el archivo.
+
+## Actualizar la app ya instalada
+
+Tras publicar cambios, el móvil descarga los archivos nuevos en segundo plano y los usa la siguiente vez
+que se abre la app. Si cambias la lista de archivos de `app/sw.js`, sube también su `VERSION`.
+
+## Cómo decide
+
+* **Tiempo:** sensación térmica por horas de 8:00 a 22:00 de hoy. La media decide el nivel de abrigo; la
+  mínima decide la chaqueta. Lluvia si la probabilidad máxima del tramo llega al 50 %. Coordenadas
+  redondeadas a 2 decimales. Sin conexión usa la previsión guardada del mismo día y dice a qué hora se obtuvo.
+* **Outfit:** 500 combinaciones al azar puntuadas con las reglas del prototipo (abrigo necesario
+  1 + (25 − t) / 8, chaqueta obligatoria por debajo de 14 grados, plan, colores, doble vaquero, prendas
+  usadas en los últimos 4 días, Me gusta y No me gusta por prenda y por pareja) y se muestra la mejor no vista.
+* **Color:** recorte central reducido a 64 px, k medias (k = 4) en Lab con más peso en el centro, descarte
+  de grupos parecidos al borde de la foto y que lo ocupan, nombre por cercanía CIEDE2000 a varias referencias
+  por color. Los grupos con tono de piel pesan algo menos, para no confundir piel con prenda. Se proponen hasta 3
+  colores; queda marcado el principal y los que ocupan al menos un 30 %. Tocar la foto toma el color de ese punto.
+
+## Lo que no hace (lista honesta)
+
+* **No reconoce el tipo de prenda.** Tipo, abrigo y plan se eligen a mano siempre.
+* **La detección de color no está medida con fotos reales todavía.** `test-photos/` está vacía, así que no
+  hay tasa real. Las pruebas usan imágenes sintéticas, que son mucho más fáciles que una foto de anuncio.
+  Cuando añadas fotos, `npm run eval:colors` da la cifra real. Fallará sobre todo con: fondos del mismo
+  color que la prenda, prendas puestas donde manda la piel o el pelo, sombras fuertes (tienden a negro o
+  marrón), luz cálida (blancos que salen beige), estampados, y la frontera vaquero, azul marino y azul.
+  Tocar la foto es el método fiable.
+* **No sincroniza entre dispositivos ni tiene cuentas.** Todo vive en un solo móvil. Si se borran los datos
+  del navegador o se cambia de móvil sin copia, el armario se pierde.
+* **La copia de seguridad es manual.** La app recuerda la fecha de la última, pero no la hace sola.
+* **Recuperar una copia sustituye el armario,** no lo mezcla.
+* **El tiempo solo se actualiza con conexión** y solo para hoy. No mira el viento ni la previsión de mañana.
+  En iPhone, iOS puede volver a pedir permiso de ubicación de vez en cuando.
+* **Las reglas de combinación son sencillas:** solo miran matices, neutros y doble vaquero. No saben de
+  cortes, tejidos, estilos ni de qué estampados chocan entre sí (los estampados cuentan como neutros).
+* **El aprendizaje es local y simple:** sube o baja una puntuación por prenda y por pareja; no aprende
+  reglas generales como "no le gusta el amarillo".
+* **Pruebas en iPhone con matices:** las pruebas de WebKit no cubren el service worker ni la descarga de la
+  copia (Playwright no lo permite); esas dos partes se probaron en Chromium. Conviene una prueba manual en
+  un iPhone real después de publicar.
+* **Fuentes solo con caracteres latinos básicos,** suficiente para español.

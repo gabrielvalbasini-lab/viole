@@ -17,6 +17,20 @@
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
+<!-- Animación de entrada: la percha cuelga de una barra, se da la vuelta y se convierte en la V de Viole. -->
+<div id="splash" aria-hidden="true">
+  <div class="sp-word">
+    <svg class="sp-mark" viewBox="72 84 368 384" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <line class="sp-rod" x1="-200" y1="140" x2="712" y2="140" stroke-width="11"/>
+      <g class="sp-hanger" stroke="currentColor" transform="rotate(180 256 276)"><path d="M108 120L256 352L404 120" stroke-width="60"/><path d="M108 120C190 142 322 142 404 120" stroke-width="26"/><path d="M256 350V392C256 428 230 446 202 434" stroke-width="40"/></g>
+    </svg>
+    <span class="sp-letters"><span>i</span><span>o</span><span>l</span><span>e</span></span>
+  </div>
+</div>
+<script>
+  // Solo una vez por sesión y nunca si el móvil pide reducir el movimiento.
+  try { if (sessionStorage.getItem('viole-splash') || matchMedia('(prefers-reduced-motion: reduce)').matches) document.getElementById('splash').remove(); } catch (e) {}
+</script>
 <div class="navbar" id="navbar" aria-hidden="true"><span>Viole</span></div>
 <main class="app">
   <header class="masthead" id="masthead">
@@ -138,6 +152,7 @@
   </button>
 </nav>
 <div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="js/splash.js"></script>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>

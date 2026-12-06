@@ -231,6 +231,33 @@ test.describe('service worker', () => {
   });
 });
 
+test.describe('animación de entrada', () => {
+  test.use({ reducedMotion: 'no-preference' });
+  test('la percha se da la vuelta, salen las letras y desaparece; solo una vez por sesión', async ({ page }) => {
+    await mockWeather(page);
+    await page.goto('/');
+    await expect(page.locator('#splash .sp-hanger')).toBeVisible();
+    await expect(page.locator('#splash .sp-rod')).not.toHaveClass(/gone/);
+    await expect(page.locator('#splash .sp-letters')).toHaveClass(/on/, { timeout: 4000 });
+    await expect(page.locator('#splash')).toHaveCount(0, { timeout: 4000 });
+    await page.reload();
+    await expect(page.locator('#splash')).toHaveCount(0);
+  });
+  test('tocar la pantalla la salta', async ({ page }) => {
+    await mockWeather(page);
+    await page.goto('/');
+    await page.click('#splash');
+    await expect(page.locator('#splash')).toHaveCount(0, { timeout: 1500 });
+    await expect(page.locator('#why')).toBeVisible();
+  });
+});
+
+test('con reducir movimiento no hay animación de entrada', async ({ page }) => {
+  await mockWeather(page);
+  await page.goto('/');
+  await expect(page.locator('#splash')).toHaveCount(0);
+});
+
 test('manifest e iconos para instalarla', async ({ request }) => {
   const m = await (await request.get('/manifest.webmanifest')).json();
   expect(m.display).toBe('standalone');

@@ -44,7 +44,7 @@ button,input{font-family:inherit}
 .masthead{display:flex;flex-direction:column;margin-bottom:4px}
 .mh-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .masthead h1{margin:0;font-weight:800;font-size:2rem;line-height:1.2;letter-spacing:-.025em;color:var(--ink);display:flex;align-items:flex-end}
-.masthead h1 svg{width:.96em;height:1em;margin:0 -.1em .04em -.03em;color:var(--primary);flex:none}
+.masthead h1 svg{width:.96em;height:1em;margin:0 -.05em .04em -.03em;color:var(--primary);flex:none}
 .mh-date{margin:0;font-weight:700;font-size:2rem;line-height:1.2;letter-spacing:-.025em;color:var(--muted)}
 .icon-btn{border:0;background:var(--tint);color:var(--primary);width:36px;height:36px;border-radius:50%;display:grid;place-items:center;cursor:pointer;flex:none}
 .icon-btn svg{width:20px;height:20px}
@@ -187,3 +187,15 @@ input[type=range]{width:100%;accent-color:var(--primary);margin:4px 0 0}
 .tabs button[aria-selected="true"] .fillable{fill:currentColor}
 
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:.824rem;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center;z-index:20}
+
+/* Animación de entrada: percha colgada que se da la vuelta y se convierte en la V */
+#splash{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;transition:opacity .45s ease;animation:spSafety 0s 7s forwards}
+#splash.out{opacity:0;pointer-events:none}
+@keyframes spSafety{to{opacity:0;visibility:hidden}}
+.sp-word{display:flex;align-items:flex-end;font-weight:800;font-size:clamp(64px,22vw,96px);line-height:1.2;letter-spacing:-.025em;color:var(--ink);margin-bottom:8vh}
+.sp-mark{width:.96em;height:1em;margin:0 -.05em .04em -.03em;color:var(--primary);overflow:visible;flex:none;transition:transform .55s cubic-bezier(.3,.7,.2,1)}
+.sp-rod{stroke:var(--muted);transition:opacity .5s ease}
+.sp-rod.gone{opacity:0}
+.sp-letters span{display:inline-block;opacity:0;transform:translateY(.14em);transition:opacity .35s ease,transform .5s cubic-bezier(.2,.8,.2,1)}
+.sp-letters.on span{opacity:1;transform:none;transition-delay:.22s}
+.sp-letters.on span:nth-child(2){transition-delay:.3s}.sp-letters.on span:nth-child(3){transition-delay:.38s}.sp-letters.on span:nth-child(4){transition-delay:.46s}

@@ -20,6 +20,7 @@ app/                 la web que se publica (HTML, CSS, JS, iconos, service worke
   js/db.js           IndexedDB (prendas y fotos, estado, última previsión)
   js/image.js        redimensionado a 800 px y miniatura de 240 px
   js/app.js          interfaz
+  js/splash.js       animación de entrada de la percha
   icons/mark.js      dibujo del logo (percha del revés en forma de V); npm run icons regenera los PNG
 tests/               pruebas unitarias (node --test)
 e2e/                 pruebas de interfaz con Playwright en Pixel 7 (Chromium) e iPhone 14 (WebKit)
@@ -44,6 +45,11 @@ control segmentado con forma de iOS. No se usa ningún logotipo ni recurso de Ap
 
 El logo es una percha de alambre grueso del revés: los hombros forman la V y el gancho cuelga del vértice. El grosor iguala el de las letras de "iole". Se dibuja en
 `app/icons/mark.js` (las otras propuestas están en `reference/propuestas-logo.html`).
+
+Animación de entrada (`app/js/splash.js`): la percha aparece colgada de una barra y se balancea, se da la vuelta
+hasta quedar como la V mientras la barra desaparece y, tras una pausa, salen las letras "iole". Dura unos 4
+segundos, se salta tocando la pantalla, solo se ve una vez cada vez que se abre la app y no aparece si el móvil
+tiene activado reducir movimiento.
 
 Pantalla Hoy: los planes en una fila que se desliza, el outfit en fichas del mismo tamaño, tres por fila; el tiempo
 en una línea con un enlace Cambiar que abre el ajuste; Me gusta, No me gusta y Otra propuesta como botones con

@@ -11,6 +11,7 @@ export default defineConfig({
     permissions: ['geolocation'],
     locale: 'es-ES',
     timezoneId: 'Europe/Madrid',
+    reducedMotion: 'reduce', // sin animación de entrada; tiene su propia prueba
     serviceWorkers: 'block', // si no, WebKit deja que el service worker salte los simulacros de red
   },
   projects: [

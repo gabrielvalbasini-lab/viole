@@ -1,5 +1,5 @@
 // Service worker: guarda la app para abrirla sin conexión. El tiempo siempre se pide a la red.
-const VERSION = 'viole-v10';
+const VERSION = 'viole-v11';
 const SHELL = [
   './',
   'index.html',
@@ -41,6 +41,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // Open Meteo y demás: directo a la red.
+  if (url.pathname.includes('/instalar')) return; // la guía de instalación siempre de la red, no es la app.
 
   // Primero la copia guardada; en segundo plano se actualiza para la próxima vez.
   e.respondWith(

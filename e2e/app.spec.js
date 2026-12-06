@@ -308,3 +308,19 @@ test('manifest e iconos para instalarla', async ({ request }) => {
   for (const i of m.icons) expect((await request.get('/' + i.src)).status()).toBe(200);
   expect((await request.get('/icons/apple-touch-icon.png')).status()).toBe(200);
 });
+
+test.describe('guía de instalación', () => {
+  test('muestra solo los pasos del móvil que se usa y deja ver los otros', async ({ page }, info) => {
+    await page.goto('/instalar/');
+    const mine = info.project.name === 'iphone' ? '#ios' : '#android';
+    const other = info.project.name === 'iphone' ? '#android' : '#ios';
+    await expect(page.locator(mine)).toBeVisible();
+    await expect(page.locator(other)).toBeHidden();
+    await page.getByRole('button', { name: '¿Tienes otro tipo de móvil?' }).click();
+    await expect(page.locator(other)).toBeVisible();
+    await expect(page.locator(mine)).toBeHidden();
+    await page.getByRole('button', { name: 'Volver a mi móvil' }).click();
+    await expect(page.locator(mine)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Probarla sin instalar' })).toHaveAttribute('href', '../');
+  });
+});

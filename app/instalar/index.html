@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Instala Viole</title>
+<meta name="description" content="Te dice qué ponerte cada día según el tiempo, tu plan y la ropa de tu armario.">
+<!-- Vista previa del enlace en WhatsApp y otras apps -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Viole, qué me pongo hoy">
+<meta property="og:description" content="Te dice qué ponerte cada día según el tiempo, tu plan y tu armario. Toca para instalarla.">
+<meta property="og:image" content="https://gabrielvalbasini-lab.github.io/viole/icons/icon-512.png">
+<meta property="og:url" content="https://gabrielvalbasini-lab.github.io/viole/instalar/">
+<meta name="theme-color" content="#F4F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141118" media="(prefers-color-scheme: dark)">
+<!-- Mismo manifiesto que la app, para que Android ofrezca instalarla desde aquí -->
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Viole">
+<style>
+  :root{--bg:#F4F2F7;--card:#FFF;--fill:#F1EEF5;--ink:#1A1622;--muted:#5F5869;--primary:#5B3A8C;--primary-ink:#FFF;--tint:rgba(91,58,140,.11);--accent:#F2A07B;
+    --sys:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,"Helvetica Neue",Arial,sans-serif}
+  @media (prefers-color-scheme:dark){:root{--bg:#141118;--card:#201B27;--fill:#2C2635;--ink:#F4F2F7;--muted:#A69DB3;--primary:#C2A8EC;--primary-ink:#141118;--tint:rgba(194,168,236,.16);color-scheme:dark}}
+  html{font:-apple-system-body;-webkit-text-size-adjust:100%}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sys);font-size:1rem;line-height:1.35;-webkit-font-smoothing:antialiased}
+  main{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 28px) 16px calc(env(safe-area-inset-bottom) + 32px);display:flex;flex-direction:column;gap:18px}
+  .hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:8px 8px 4px}
+  .app-icon{width:88px;height:88px;border-radius:22%;background:#5B3A8C;display:grid;place-items:center;box-shadow:0 8px 24px rgba(91,58,140,.28)}
+  .app-icon svg{width:56px;height:56px;color:#fff}
+  h1{margin:0;font-size:2rem;font-weight:800;letter-spacing:-.025em;line-height:1.15}
+  .lead{margin:0;font-size:1.06rem;color:var(--muted);max-width:30ch}
+  .card{background:var(--card);border-radius:22px;padding:20px 18px;display:flex;flex-direction:column;gap:16px}
+  h2{margin:0;font-size:1.25rem;font-weight:700;letter-spacing:-.02em;color:var(--primary)}
+  ol{margin:0;padding:0;list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:16px}
+  li{counter-increment:s;display:grid;grid-template-columns:32px 1fr;gap:12px;align-items:start}
+  li::before{content:counter(s);width:32px;height:32px;border-radius:50%;background:var(--tint);color:var(--primary);font-weight:700;display:grid;place-items:center;font-size:.95rem}
+  li p{margin:5px 0 0}
+  li small{display:block;margin-top:3px;font-size:.88rem;color:var(--muted)}
+  .ico{display:inline-grid;place-items:center;vertical-align:-6px;width:28px;height:26px;border-radius:7px;background:var(--fill);color:var(--primary);margin:0 2px}
+  .ico svg{width:18px;height:18px}
+  b{font-weight:650}
+  .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border:0;border-radius:999px;background:var(--primary);color:var(--primary-ink);font:inherit;font-weight:600;font-size:1.06rem;text-decoration:none;cursor:pointer}
+  .btn.soft{background:var(--tint);color:var(--primary)}
+  .alt{border:0;background:none;color:var(--primary);font:inherit;font-size:.95rem;font-weight:600;padding:8px;cursor:pointer;align-self:center}
+  .note{margin:0;font-size:.88rem;color:var(--muted);text-align:center}
+  .warn{margin:0;padding:12px 14px;border-radius:14px;background:var(--tint);font-size:.95rem}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div class="hero">
+    <div class="app-icon" aria-hidden="true">
+      <svg viewBox="72 84 368 384" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M108 120L256 352L404 120" stroke-width="60"/><path d="M108 120C190 142 322 142 404 120" stroke-width="26"/><path d="M256 350V392C256 428 230 446 202 434" stroke-width="40"/></svg>
+    </div>
+    <h1>Viole</h1>
+    <p class="lead">Te dice qué ponerte cada día según el tiempo, tu plan y la ropa de tu armario.</p>
+  </div>
+
+  <!-- Ya instalada: se abre desde el icono -->
+  <section class="card" id="done" hidden>
+    <h2>Ya la tienes</h2>
+    <p style="margin:0">Viole ya está en tu pantalla de inicio. Ábrela desde su icono.</p>
+    <a class="btn" href="../">Abrir Viole</a>
+  </section>
+
+  <!-- iPhone -->
+  <section class="card" id="ios" hidden>
+    <h2>Instálala en tu iPhone</h2>
+    <p class="warn" id="iosNotSafari" hidden>Primero abre este enlace en <b>Safari</b>: desde otras apps no se puede instalar.</p>
+    <ol>
+      <li><p>Toca <b>Compartir</b> <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M8 11H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-2"/></svg></span>
+        <small>Está en la barra de abajo. Si no lo ves, toca primero el botón de tres puntos.</small></p></li>
+      <li><p>Elige <b>Añadir a pantalla de inicio</b> <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg></span>
+        <small>Si no aparece, baja un poco o toca Ver más.</small></p></li>
+      <li><p>Toca <b>Añadir</b>, arriba a la derecha.</p></li>
+      <li><p>Abre Viole desde su icono y toca <b>Permitir</b> cuando pida la ubicación.
+        <small>Solo la usa para mirar el tiempo.</small></p></li>
+    </ol>
+  </section>
+
+  <!-- Android -->
+  <section class="card" id="android" hidden>
+    <h2>Instálala en tu Android</h2>
+    <button class="btn" id="installBtn" type="button" hidden>Instalar Viole</button>
+    <p class="warn" id="androidNotChrome" hidden>Si no ves cómo instalarla, abre este enlace en <b>Chrome</b>.</p>
+    <ol id="androidSteps">
+      <li><p>Toca el menú <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></span> arriba a la derecha.</p></li>
+      <li><p>Elige <b>Instalar aplicación</b> o <b>Añadir a pantalla de inicio</b>.</p></li>
+      <li><p>Confirma con <b>Instalar</b>.</p></li>
+      <li><p>Abre Viole desde su icono y toca <b>Permitir</b> cuando pida la ubicación.
+        <small>Solo la usa para mirar el tiempo.</small></p></li>
+    </ol>
+  </section>
+
+  <!-- Ordenador -->
+  <section class="card" id="desktop" hidden>
+    <h2>Ábrelo en el móvil</h2>
+    <p style="margin:0">Viole está pensada para el móvil. Abre este mismo enlace en tu iPhone o Android y sigue los pasos.</p>
+  </section>
+
+  <button class="alt" id="otherBtn" type="button">¿Tienes otro tipo de móvil?</button>
+
+  <p class="note">Gratis, sin cuentas y sin anuncios. Tu armario se guarda solo en tu móvil.</p>
+  <a class="btn soft" href="../">Probarla sin instalar</a>
+</main>
+<script>
+(() => {
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua);
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const $ = id => document.getElementById(id);
+  let shown = standalone ? 'done' : ios ? 'ios' : android ? 'android' : 'desktop';
+  const show = which => { for (const id of ['done', 'ios', 'android', 'desktop']) $(id).hidden = id !== which; shown = which; };
+  show(shown);
+  // En el ordenador se ven los dos.
+  if (shown === 'desktop') { $('ios').hidden = $('android').hidden = false; }
+
+  // Navegadores dentro de otras apps (Instagram, Facebook, Gmail...) o que no son Safari en iPhone.
+  const inApp = /FBAN|FBAV|Instagram|Line\/|GSA\/|Snapchat|TikTok|; wv\)/.test(ua);
+  if (ios && (inApp || /CriOS|FxiOS|EdgiOS|OPiOS/.test(ua))) $('iosNotSafari').hidden = false;
+  if (android && (inApp || /SamsungBrowser|Firefox|OPR|EdgA/.test(ua))) $('androidNotChrome').hidden = false;
+
+  // Cambiar entre iPhone y Android a mano.
+  $('otherBtn').hidden = standalone || shown === 'desktop';
+  $('otherBtn').addEventListener('click', () => {
+    show(shown === 'ios' ? 'android' : 'ios');
+    $('otherBtn').textContent = shown === (ios ? 'ios' : 'android') ? '¿Tienes otro tipo de móvil?' : 'Volver a mi móvil';
+  });
+
+  // Android con Chrome: un botón que instala directamente.
+  let prompt = null;
+  addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    prompt = e;
+    $('installBtn').hidden = false;
+    $('androidNotChrome').hidden = true;
+  });
+  $('installBtn').addEventListener('click', async () => {
+    if (!prompt) return;
+    prompt.prompt();
+    await prompt.userChoice.catch(() => null);
+    prompt = null;
+    $('installBtn').hidden = true;
+  });
+  addEventListener('appinstalled', () => show('done'));
+
+  // El mismo service worker que la app: hace falta para que Chrome ofrezca instalarla.
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {});
+})();
+</script>
+</body>
+</html>

@@ -99,6 +99,11 @@ Las fotos de `test-photos/` no se suben al repositorio (están en `.gitignore`),
 
 ## Instalarla en el móvil de tu hermana
 
+Lo más fácil es mandar el enlace de la guía, **https://gabrielvalbasini-lab.github.io/viole/instalar/**
+(`app/instalar/index.html`). Detecta si es iPhone o Android y solo enseña los pasos de ese móvil; en Android
+con Chrome sale además un botón Instalar. El service worker no la guarda: siempre se carga de la red.
+
+
 **iPhone (Safari, obligatorio en iPhone para instalar):**
 1. Abre la dirección en Safari.
 2. Toca el botón **Compartir** (cuadrado con flecha hacia arriba).

@@ -285,3 +285,10 @@ html.intro :is(.masthead h1,.mh-date,.view>*,.tabs){animation:introSafety 0s 9s 
 .bag-there{margin:6px 0 0}
 .bag-row.there{cursor:default}
 .day-plan select{padding-right:28px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5' fill='none' stroke='%237E6A9E' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;background-size:16px}
+.closet-row{padding-bottom:8px}
+.cp-line{display:flex;align-items:center;gap:6px;font-size:.824rem;color:var(--muted);margin-top:-4px}
+.cp-line svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.cp-line span{flex:1}
+.cp-line .btn.link{font-size:.882rem;padding:4px 0}
+.cp-edit{display:flex;flex-direction:column;gap:6px;padding:8px 0 4px}
+.cp-edit .field{background:var(--card)}

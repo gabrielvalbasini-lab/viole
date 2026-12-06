@@ -8,7 +8,7 @@ import { preselect } from './color.js';
 import { getPosition, fetchForecast, searchCity, cacheUsable, hhmm, fetchTripWeather, localISO, addDays, splitTripDates } from './weather.js';
 import { planTrip, replanDay, bestForDay, packingList, tripProblem, normTrip, weatherMoved, fitCounts, stepCount, assignPlans, countPlans, MAX_TRIP_DAYS } from './trip.js';
 import { daysBetween } from './weather.js';
-import { normClosets, addCloset, renameCloset, removeCloset, locOf, itemsIn, validCloset, defaultClosets } from './closets.js';
+import { normClosets, addCloset, renameCloset, removeCloset, locOf, itemsIn, validCloset, defaultClosets, nearestCloset, setClosetPlace } from './closets.js';
 import { candidates, pickNext, explain, applyFeedback, markWorn, tempWord } from './engine.js';
 import { detectFromCanvas, pickColor } from './detect.js';
 
@@ -34,8 +34,9 @@ const S = {
   trip: null,
   closets: defaultClosets(),
   here: 'casa',
+  hereManualAt: 0,
 };
-const STATE_KEYS = ['score', 'pair', 'worn', 'occ', 'manualTemp', 'manualRain', 'last', 'theme', 'seeded', 'weatherMode', 'place', 'lastBackup', 'plans', 'favs', 'trip', 'closets', 'here'];
+const STATE_KEYS = ['score', 'pair', 'worn', 'occ', 'manualTemp', 'manualRain', 'last', 'theme', 'seeded', 'weatherMode', 'place', 'lastBackup', 'plans', 'favs', 'trip', 'closets', 'here', 'hereManualAt'];
 const planEntries = () => S.plans.map(p => [p.id, p.name]);
 const planName = id => (S.plans.find(p => p.id === id) || {}).name;
 // Armarios: con uno solo no se ve nada de esto.
@@ -363,6 +364,7 @@ async function refreshWeather() {
     else {
       try { pos = await getPosition(); } catch (e) { throw Object.assign(new Error('ubicación'), { geo: true, code: e && e.code }); }
     }
+    autoHere(pos);
     const f = await fetchForecast(pos.lat, pos.lon);
     f.place = S.place ? S.place.name : null;
     await db.set('weather', f).catch(() => {});
@@ -572,17 +574,60 @@ function renderPlans() {
 /* ---------- armarios ---------- */
 function renderHere() {
   $('#hereRow').hidden = !multi();
-  if (multi()) mkChips($('#hereSeg'), closetEntries(), v => S.here === v, v => { S.here = v; saveState(); seen.clear(); next(); });
+  if (multi()) mkChips($('#hereSeg'), closetEntries(), v => S.here === v, v => { S.here = v; S.hereManualAt = Date.now(); saveState(); seen.clear(); next(); });
+}
+// Con la ubicación del móvil (o la ciudad elegida para el tiempo) se elige solo el armario más cercano.
+// Si se eligió a mano hace menos de 12 horas, se respeta.
+const MANUAL_HOURS = 12;
+function autoHere(pos) {
+  if (!multi() || !pos) return;
+  const near = nearestCloset(S.closets, pos);
+  if (!near || near === S.here) return;
+  if (S.hereManualAt && Date.now() - S.hereManualAt < MANUAL_HOURS * 36e5) return;
+  S.here = near;
+  saveState();
+  renderHere();
+  toast(`Estás en ${closetName(near)}: te propongo la ropa de allí.`);
 }
 let closetDel = null;
+const PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>';
+let closetPlaceEdit = null; // armario al que se le está buscando ciudad
+let closetResults = [];
 function renderClosets() {
   $('#closetList').innerHTML = S.closets.map(c => `
-    <div class="plan-row">
-      <input class="field" type="text" maxlength="20" value="${esc(c.name)}" data-cid="${esc(c.id)}" aria-label="Nombre del armario ${esc(c.name)}">
-      <span class="note">${itemsIn(S.items, c.id, S.closets).length}</span>
-      <button class="btn small" type="button" data-cdel="${esc(c.id)}" ${S.closets.length < 2 ? 'disabled' : ''}>${closetDel === c.id ? 'Toca otra vez' : 'Quitar'}</button>
+    <div class="closet-row">
+      <div class="plan-row">
+        <input class="field" type="text" maxlength="20" value="${esc(c.name)}" data-cid="${esc(c.id)}" aria-label="Nombre del armario ${esc(c.name)}">
+        <span class="note">${itemsIn(S.items, c.id, S.closets).length}</span>
+        <button class="btn small" type="button" data-cdel="${esc(c.id)}" ${S.closets.length < 2 ? 'disabled' : ''}>${closetDel === c.id ? 'Toca otra vez' : 'Quitar'}</button>
+      </div>
+      <div class="cp-line">${PIN}<span>${c.place ? esc(c.place.name) : 'Sin ciudad'}</span>
+        <button class="btn link" type="button" data-cplace="${esc(c.id)}" aria-label="${c.place ? 'Cambiar' : 'Poner'} la ciudad de ${esc(c.name)}">${closetPlaceEdit === c.id ? 'Cerrar' : c.place ? 'Cambiar' : 'Poner ciudad'}</button></div>
+      ${closetPlaceEdit === c.id ? `<div class="cp-edit">
+        <form class="search" data-cform="${esc(c.id)}">
+          <input class="field" type="search" autocomplete="off" placeholder="Ciudad de este armario" aria-label="Ciudad del armario ${esc(c.name)}">
+          <button class="btn small" type="submit">Buscar</button>
+        </form>
+        <div class="results">${closetResults.map((r, i) => cityButton(r, i)).join('')}</div>
+        ${c.place ? `<button class="btn link" type="button" data-cnoplace="${esc(c.id)}">Quitar la ciudad</button>` : ''}
+      </div>` : ''}
     </div>`).join('');
 }
+$('#closetList').addEventListener('submit', async e => {
+  const f = e.target.closest('[data-cform]');
+  if (!f) return;
+  e.preventDefault();
+  const q = f.querySelector('input').value.trim();
+  if (q.length < 2) return;
+  const box = f.nextElementSibling;
+  box.innerHTML = '<p class="note">Buscando.</p>';
+  try {
+    closetResults = await searchCity(q);
+    box.innerHTML = closetResults.length ? closetResults.map((r, i) => cityButton(r, i)).join('') : '<p class="note">No se encontró esa ciudad.</p>';
+  } catch (err) {
+    box.innerHTML = '<p class="note">No se pudo buscar. Revisa la conexión.</p>';
+  }
+});
 function closetsChanged() {
   S.here = validCloset(S.here, S.closets);
   if (S.trip) {
@@ -606,6 +651,31 @@ $('#closetList').addEventListener('change', e => {
 });
 $('#closetList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.cid) e.target.blur(); });
 $('#closetList').addEventListener('click', async e => {
+  const open = e.target.closest('[data-cplace]');
+  if (open) {
+    closetPlaceEdit = closetPlaceEdit === open.dataset.cplace ? null : open.dataset.cplace;
+    closetResults = [];
+    renderClosets();
+    if (closetPlaceEdit) $('#closetList [data-cform] input').focus();
+    return;
+  }
+  const pick = e.target.closest('.cp-edit [data-i]');
+  if (pick && closetPlaceEdit) {
+    const r = closetResults[+pick.dataset.i];
+    S.closets = setClosetPlace(S.closets, closetPlaceEdit, { name: r.name, lat: r.lat, lon: r.lon });
+    closetPlaceEdit = null;
+    closetResults = [];
+    closetsChanged();
+    toast(`Ciudad guardada. Cuando estés en ${r.name}, Hoy usará este armario.`);
+    return;
+  }
+  const none = e.target.closest('[data-cnoplace]');
+  if (none) {
+    S.closets = setClosetPlace(S.closets, none.dataset.cnoplace, null);
+    closetPlaceEdit = null;
+    closetsChanged();
+    return;
+  }
   const b = e.target.closest('[data-cdel]');
   if (!b) return;
   const id = b.dataset.cdel;
@@ -1026,7 +1096,10 @@ function openTripForm() {
   $('#tripStatus').textContent = '';
   $('#tripCancel').hidden = !t;
   renderTripPlans();
-  // Ropa en el destino: solo con más de un armario.
+  renderTripThere();
+}
+// Ropa en el destino: solo con más de un armario.
+function renderTripThere() {
   const others = S.closets.filter(c => c.id !== S.here);
   $('#tripThereBox').hidden = !multi();
   if (multi()) mkChips($('#tripThere'), [['', 'No'], ...others.map(c => [c.id, 'Sí, en ' + c.name])], v => tripDraft.there === v, v => { tripDraft.there = v; });
@@ -1079,6 +1152,13 @@ async function tripSearch() {
       tripDraft.place = { name: c.name, detail: c.detail, lat: c.lat, lon: c.lon };
       $('#tripCity').value = c.name;
       box.innerHTML = placeChosen(tripDraft.place);
+      // Si allí hay un armario con ciudad, se marca que hay ropa allí.
+      if (multi()) {
+        const near = nearestCloset(S.closets.filter(x => x.id !== S.here), c);
+        tripDraft.there = near || '';
+        renderTripThere();
+        if (near) box.innerHTML += `<p class="note">Tienes ropa en ${esc(closetName(near))}: la tendré en cuenta.</p>`;
+      }
     };
   } catch (e) {
     box.innerHTML = '<p class="note">No se pudo buscar. Revisa la conexión.</p>';

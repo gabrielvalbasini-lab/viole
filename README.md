@@ -156,7 +156,10 @@ que se abre la app. Si cambias la lista de archivos de `app/sw.js`, sube tambié
 * **Armarios:** en **Ajustes > Armarios** se crean hasta 4 (por ejemplo Madrid y Murcia). Cada prenda dice dónde
   está; la ropa antigua está en el primero. Hoy tiene arriba Estoy en, y solo propone ropa de ese armario. Mi
   armario enseña un armario cada vez. Al quitar un armario, su ropa pasa al primero. Con un solo armario no se
-  ve nada de esto.
+  ve nada de esto. Los nombres son libres. Cada armario puede tener una ciudad (opcional, con el buscador de Open
+  Meteo): al abrir la app, con la ubicación del móvil o la ciudad elegida para el tiempo, Hoy pasa solo al
+  armario con ciudad más cercano si está a menos de 40 km, salvo que se haya elegido a mano en las últimas 12
+  horas. En un viaje, si el destino está a menos de 40 km de otro armario, sale marcado que allí hay ropa.
 * **Viajes:** en Hoy, **Preparar un viaje**: destino (buscador de Open Meteo), ida, vuelta (hasta 14 días) y plan.
   Para cada día se mira el tiempo de allí: previsión real si falta menos de 16 días y, si no, una estimación con
   la misma fecha de los 3 años anteriores (archivo de Open Meteo; media de sensación térmica y lluvia si llovió

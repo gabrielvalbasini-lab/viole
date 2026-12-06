@@ -40,3 +40,26 @@ test('lo guardado se limpia', () => {
   assert.deepEqual(normClosets([{ id: 'a', name: 'Madrid' }, { id: 'a', name: 'Otra' }, { id: 'b', name: 'madrid' }, { id: '', name: 'x' }, { id: 'c', name: 'Murcia' }]),
     [{ id: 'a', name: 'Madrid' }, { id: 'c', name: 'Murcia' }]);
 });
+
+import { distanceKm, nearestCloset, setClosetPlace, normPlace } from '../app/js/closets.js';
+const MAD = { name: 'Madrid', lat: 40.4168, lon: -3.7038 };
+const MUR = { name: 'Murcia', lat: 37.9922, lon: -1.1307 };
+
+test('distancia entre ciudades', () => {
+  const km = distanceKm(MAD, MUR);
+  assert.ok(km > 340 && km < 360, `Madrid y Murcia están a unos 350 km, no ${km}`);
+  assert.equal(Math.round(distanceKm(MAD, MAD)), 0);
+});
+
+test('el armario más cercano, solo si está cerca', () => {
+  let c = [{ id: 'casa', name: 'Madrid' }, { id: 'm', name: 'Murcia' }];
+  assert.equal(nearestCloset(c, MUR), null, 'sin ciudades no se sabe');
+  c = setClosetPlace(c, 'casa', MAD);
+  c = setClosetPlace(c, 'm', MUR);
+  assert.equal(nearestCloset(c, { lat: 37.98, lon: -1.13 }), 'm');
+  assert.equal(nearestCloset(c, { lat: 40.45, lon: -3.69 }), 'casa');
+  assert.equal(nearestCloset(c, { lat: 41.39, lon: 2.17 }), null, 'en Barcelona no hay armario');
+  assert.deepEqual(setClosetPlace(c, 'm', null)[1], { id: 'm', name: 'Murcia' });
+  assert.deepEqual(normClosets(c)[1].place, MUR);
+  assert.equal(normPlace({ name: 'x', lat: 200, lon: 0 }), null);
+});

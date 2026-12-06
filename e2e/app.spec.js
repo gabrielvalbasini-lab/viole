@@ -535,3 +535,52 @@ test('viaje con varios planes y ropa que ya está en el destino', async ({ page 
   await selects.nth(2).selectOption('deporte');
   await expect(page.locator('#tripSub')).toContainText('Casual 1 día, Elegante 1 día, Deporte 1 día.');
 });
+
+test('armarios con ciudad: Hoy elige solo dónde estás y el viaje sabe que allí hay ropa', async ({ page, context }) => {
+  await mockWeather(page);
+  await mockTrip(page);
+  // El buscador devuelve Madrid o Murcia según lo que se escriba.
+  await page.route('https://geocoding-api.open-meteo.com/**', r => {
+    const madrid = new URL(r.request().url()).searchParams.get('name').startsWith('Mad');
+    return r.fulfill({ json: { results: [madrid
+      ? { name: 'Madrid', admin1: 'Comunidad de Madrid', country: 'España', latitude: 40.4168, longitude: -3.7038 }
+      : { name: 'Murcia', admin1: 'Región de Murcia', country: 'España', latitude: 37.98, longitude: -1.13 }] } });
+  });
+  // El móvil está en Murcia. Mientras los armarios no tienen ciudad, no cambia nada.
+  await context.setGeolocation({ latitude: 37.99, longitude: -1.13 });
+  await page.goto('/');
+  await expect(page.locator('#why')).toBeVisible();
+  await page.click('#tabSettings');
+  await page.locator('#closetList [data-cid="casa"]').fill('Madrid');
+  await page.locator('#closetList [data-cid="casa"]').press('Enter');
+  await page.fill('#closetInput', 'Murcia');
+  await page.click('#closetForm button');
+  for (const [name, q] of [['Madrid', 'Madrid'], ['Murcia', 'Murcia']]) {
+    await page.click(`#closetList [aria-label="Poner la ciudad de ${name}"]`);
+    await page.fill('#closetList [data-cform] input', q);
+    await page.click('#closetList [data-cform] button');
+    await page.click('#closetList .cp-edit [data-i="0"]');
+  }
+  await expect(page.locator('#closetList .cp-line span')).toHaveText(['Madrid', 'Murcia']);
+
+  await expect(page.locator('#hereSeg .chip[aria-pressed="true"]')).toHaveText('Madrid');
+  // Con ciudades, al abrir, Hoy pasa solo al armario de Murcia.
+  await page.waitForTimeout(400);
+  await page.reload();
+  await expect(page.locator('#hereSeg .chip[aria-pressed="true"]')).toHaveText('Murcia');
+  await expect(page.locator('#toast')).toContainText('Estás en Murcia');
+
+  // Elegido a mano se respeta aunque el móvil siga en Murcia.
+  await page.locator('#hereSeg .chip', { hasText: 'Madrid' }).click();
+  await page.waitForTimeout(400);
+  await page.reload();
+  await expect(page.locator('#hereSeg .chip[aria-pressed="true"]')).toHaveText('Madrid');
+
+  // Un viaje a Murcia desde Madrid marca que allí hay ropa.
+  await page.click('#tripRow');
+  await page.fill('#tripCity', 'Murcia');
+  await page.click('#tripCityBtn');
+  await page.click('#tripCityResults [data-i="0"]');
+  await expect(page.locator('#tripThere .chip[aria-pressed="true"]')).toHaveText('Sí, en Murcia');
+  await expect(page.locator('#tripCityResults')).toContainText('Tienes ropa en Murcia');
+});

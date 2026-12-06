@@ -16,7 +16,8 @@ export function normClosets(raw) {
       if (!c || typeof c.id !== 'string' || !c.id || c.id.length > 40) continue;
       const name = clean(c.name);
       if (!name || out.some(x => x.id === c.id) || taken(out, name)) continue;
-      out.push({ id: c.id, name });
+      const place = normPlace(c.place);
+      out.push(place ? { id: c.id, name, place } : { id: c.id, name });
       if (out.length === MAX_CLOSETS) break;
     }
   }
@@ -58,4 +59,42 @@ export function removeCloset(closets, items, id) {
   const fallback = rest[0];
   const changed = items.filter(i => locOf(i, closets) === id).map(i => ({ ...i, loc: fallback.id }));
   return { closets: rest, changed, fallback };
+}
+
+/* ---------- dónde está cada armario ---------- */
+// Cada armario puede tener una ciudad (opcional). Con ella, la app elige sola el armario donde estás
+// y sabe si el destino de un viaje tiene ropa.
+export const NEAR_KM = 40;
+
+export function normPlace(p) {
+  if (!p || typeof p.name !== 'string' || !p.name.trim() || !Number.isFinite(p.lat) || !Number.isFinite(p.lon)) return null;
+  if (Math.abs(p.lat) > 90 || Math.abs(p.lon) > 180) return null;
+  return { name: p.name.trim().slice(0, 60), lat: p.lat, lon: p.lon };
+}
+
+/** Distancia en km entre dos puntos (fórmula del semiverseno). */
+export function distanceKm(a, b) {
+  const r = x => (x * Math.PI) / 180;
+  const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lon - a.lon) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/** El armario con ciudad más cercano a un punto, si está a menos de NEAR_KM; si no, null. */
+export function nearestCloset(closets, pos, maxKm = NEAR_KM) {
+  let best = null, bestKm = Infinity;
+  for (const c of closets) {
+    if (!c.place) continue;
+    const km = distanceKm(c.place, pos);
+    if (km < bestKm) { best = c; bestKm = km; }
+  }
+  return best && bestKm <= maxKm ? best.id : null;
+}
+
+export function setClosetPlace(closets, id, place) {
+  const p = place ? normPlace(place) : null;
+  return closets.map(c => {
+    if (c.id !== id) return c;
+    const { place: _, ...rest } = c;
+    return p ? { ...rest, place: p } : rest;
+  });
 }

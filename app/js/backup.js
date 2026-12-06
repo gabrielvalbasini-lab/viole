@@ -3,10 +3,11 @@
 import { CATS, COLORS } from './catalog.js';
 import { normPlans } from './plans.js';
 import { normFavs } from './favs.js';
+import { normTrip } from './trip.js';
 
 export const BACKUP_APP = 'quemepongo';
 export const BACKUP_VERSION = 1;
-const STATE_FIELDS = ['score', 'pair', 'worn', 'occ', 'last', 'plans', 'favs'];
+const STATE_FIELDS = ['score', 'pair', 'worn', 'occ', 'last', 'plans', 'favs', 'trip'];
 
 export function buildBackup(items, state, now = new Date()) {
   const st = {};
@@ -81,6 +82,7 @@ export function parseBackup(text) {
     worn: numMap(s.worn),
     plans,
     favs: normFavs(s.favs, new Map(items.map(i => [i.id, i]))),
+    trip: normTrip(s.trip, null, new Set(items.map(i => i.id))),
   };
   state.occ = planIds.has(s.occ) ? s.occ : plans[0].id;
   if (s.last && CATS[s.last.cat]) state.last = { cat: s.last.cat, warm: [1, 2, 3].includes(s.last.warm) ? s.last.warm : 2, occ: (s.last.occ || []).filter(o => planIds.has(o)) };

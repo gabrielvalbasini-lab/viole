@@ -110,3 +110,118 @@ export async function searchCity(name) {
     lon: r.longitude,
   }));
 }
+
+/* ---------- viajes: tiempo por días en otro sitio ---------- */
+export const ARCHIVE_API = 'https://archive-api.open-meteo.com/v1/archive';
+export const FORECAST_DAYS = 16; // la previsión llega hasta hoy + 15
+export const ESTIMATE_YEARS = 3; // años anteriores que se miran para estimar fechas lejanas
+export const RAIN_MM = 1; // en un año anterior, llovió si cayó al menos 1 mm de 8:00 a 22:00
+
+// Fechas AAAA-MM-DD sin husos horarios: se calcula en UTC.
+export function addDays(iso, n) {
+  const d = new Date(iso + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+export function daysBetween(a, b) {
+  return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
+}
+export function dateRange(start, end) {
+  const out = [];
+  for (let d = start; d <= end; d = addDays(d, 1)) out.push(d);
+  return out;
+}
+// La misma fecha k años antes; el 29 de febrero pasa a 28 si ese año no lo tiene.
+export function yearsBack(iso, k) {
+  const y = +iso.slice(0, 4) - k;
+  let md = iso.slice(5);
+  if (md === '02-29' && !(y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0))) md = '02-28';
+  return `${y}-${md}`;
+}
+// Fecha de hoy en el móvil.
+export function localISO(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function tripForecastURL(lat, lon, start, end) {
+  const p = new URLSearchParams({
+    latitude: round2(lat).toFixed(2), longitude: round2(lon).toFixed(2),
+    hourly: 'apparent_temperature,precipitation_probability', timezone: 'auto', start_date: start, end_date: end,
+  });
+  return `${FORECAST_API}?${p}`;
+}
+export function archiveURL(lat, lon, start, end) {
+  const p = new URLSearchParams({
+    latitude: round2(lat).toFixed(2), longitude: round2(lon).toFixed(2),
+    hourly: 'apparent_temperature,precipitation', timezone: 'auto', start_date: start, end_date: end,
+  });
+  return `${ARCHIVE_API}?${p}`;
+}
+
+/**
+ * Resumen de un día de una respuesta por horas (previsión o archivo), de 8:00 a 22:00.
+ * Lluvia: probabilidad máxima del 50 % en la previsión; en el archivo, 1 mm o más en total.
+ */
+export function summarizeDay(json, date) {
+  const h = json && json.hourly;
+  if (!h || !Array.isArray(h.time)) return null;
+  const temps = [], probs = [];
+  let mm = 0, hasMM = false;
+  h.time.forEach((t, i) => {
+    if (t.slice(0, 10) !== date) return;
+    const hour = +t.slice(11, 13);
+    if (hour < FROM_HOUR || hour > TO_HOUR) return;
+    const at = h.apparent_temperature && h.apparent_temperature[i];
+    if (typeof at === 'number') temps.push(at);
+    const pp = h.precipitation_probability && h.precipitation_probability[i];
+    if (typeof pp === 'number') probs.push(pp);
+    const pr = h.precipitation && h.precipitation[i];
+    if (typeof pr === 'number') { mm += pr; hasMM = true; }
+  });
+  if (!temps.length) return null;
+  const mean = temps.reduce((a, b) => a + b, 0) / temps.length;
+  const rain = probs.length ? Math.max(...probs) >= RAIN_PROB : hasMM && mm >= RAIN_MM;
+  return { temp: Math.round(mean), tempMin: Math.round(Math.min(...temps)), rain };
+}
+
+/**
+ * Estima cada fecha con la misma fecha de varios años anteriores: media de temperatura y de mínima,
+ * y lluvia si llovió en al menos la mitad de los años. years[k] es la respuesta del año k + 1 hacia atrás.
+ */
+export function estimateDays(years, dates) {
+  return dates.map(date => {
+    const s = years.map((json, k) => json && summarizeDay(json, yearsBack(date, k + 1))).filter(Boolean);
+    if (!s.length) return null;
+    const avg = f => Math.round(s.reduce((a, x) => a + x[f], 0) / s.length);
+    return { date, temp: avg('temp'), tempMin: avg('tempMin'), rain: s.filter(x => x.rain).length * 2 >= s.length, est: true };
+  });
+}
+
+/** Qué fechas del viaje tienen previsión real y cuáles hay que estimar. */
+export function splitTripDates(dates, today) {
+  const last = addDays(today, FORECAST_DAYS - 1);
+  return { forecast: dates.filter(d => d >= today && d <= last), estimate: dates.filter(d => d > last || d < today) };
+}
+
+/** Tiempo de cada día del viaje. Devuelve [{ date, temp, tempMin, rain, est }] o lanza un error si no hay nada. */
+export async function fetchTripWeather(place, start, end, today = localISO()) {
+  const dates = dateRange(start, end);
+  const { forecast, estimate } = splitTripDates(dates, today);
+  const byDate = new Map();
+  if (forecast.length) {
+    const json = await getJSON(tripForecastURL(place.lat, place.lon, forecast[0], forecast[forecast.length - 1]));
+    for (const d of forecast) {
+      const s = summarizeDay(json, d);
+      if (s) byDate.set(d, { date: d, ...s, est: false });
+    }
+  }
+  if (estimate.length) {
+    const a = estimate[0], b = estimate[estimate.length - 1];
+    const years = await Promise.all(Array.from({ length: ESTIMATE_YEARS }, (_, k) =>
+      getJSON(archiveURL(place.lat, place.lon, yearsBack(a, k + 1), yearsBack(b, k + 1)), 15000).catch(() => null)));
+    for (const s of estimateDays(years, estimate)) if (s) byDate.set(s.date, s);
+  }
+  const out = dates.map(d => byDate.get(d) || null);
+  if (out.some(x => !x)) throw new Error('faltan días');
+  return out;
+}

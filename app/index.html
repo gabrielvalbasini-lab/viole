@@ -67,6 +67,47 @@
         <div class="results" id="cityResults"></div>
       </div>
     </div>
+    <button class="card trip-row" id="tripRow" type="button">
+      <span class="trip-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4.5" y="7.5" width="15" height="12" rx="2.5"/><path d="M9 7.5V5.8c0-.7.6-1.3 1.3-1.3h3.4c.7 0 1.3.6 1.3 1.3v1.7M9 11v5M15 11v5"/></svg></span>
+      <span class="trip-txt"><b id="tripRowTitle">Preparar un viaje</b><small id="tripRowSub">Ropa para cada día con el tiempo de allí</small></span>
+      <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+  </section>
+
+  <section id="viewTrip" class="view" aria-label="Viaje" hidden>
+    <button class="btn link back" id="tripBack" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Hoy</button>
+    <h2 class="sec" id="tripTitle">Preparar un viaje</h2>
+    <form class="card" id="tripForm" novalidate>
+      <div>
+        <label class="lbl" for="tripCity">Destino</label>
+        <div class="search">
+          <input class="field" id="tripCity" type="search" autocomplete="off" placeholder="Por ejemplo: Murcia">
+          <button class="btn small" type="button" id="tripCityBtn">Buscar</button>
+        </div>
+        <div class="results" id="tripCityResults"></div>
+      </div>
+      <div class="dates">
+        <div><label class="lbl" for="tripStart">Ida</label><input class="field" type="date" id="tripStart"></div>
+        <div><label class="lbl" for="tripEnd">Vuelta</label><input class="field" type="date" id="tripEnd"></div>
+      </div>
+      <div><span class="lbl">Plan</span><div class="row" id="tripOcc"></div></div>
+      <p class="status" id="tripStatus" role="status"></p>
+      <div class="btns">
+        <button class="btn" type="button" id="tripCancel">Cancelar</button>
+        <button class="btn primary" type="submit" id="tripGo">Preparar</button>
+      </div>
+    </form>
+    <div id="tripOut" class="stack" hidden>
+      <p class="note sec-note" id="tripSub"></p>
+      <p class="notice-line" id="tripEst" hidden></p>
+      <div class="card" id="tripBag"></div>
+      <h2 class="sec">Día a día</h2>
+      <div id="tripDays" class="stack"></div>
+      <div class="btns">
+        <button class="btn" type="button" id="tripEdit">Cambiar viaje</button>
+        <button class="btn bad" type="button" id="tripDelete">Borrar viaje</button>
+      </div>
+    </div>
   </section>
 
   <section id="viewCloset" class="view" role="tabpanel" aria-labelledby="tabCloset" hidden>

@@ -13,6 +13,7 @@
 //   now,         marca de tiempo actual
 //   rng,         generador de números aleatorios entre 0 y 1
 //   favs,        [{ id, name, items: [idPrenda] }] outfits favoritos (opcional)
+//   bonus,       { idPrenda: puntos } ventaja extra por prenda (opcional; el viaje la usa para repetir lo que ya va en la maleta)
 // }
 import { COLORS, OCC } from './catalog.js';
 
@@ -110,6 +111,7 @@ export function scoreOutfit(items, base, coat, ctx) {
   // Gustos y repeticiones
   for (const i of items) {
     s += (ctx.score[i.id] || 0) * 0.8;
+    if (ctx.bonus) s += ctx.bonus[i.id] || 0;
     const d = daysSince(ctx.worn[i.id], ctx.now);
     if (d < REPEAT_DAYS) s -= (REPEAT_DAYS - d) * 1.2;
   }

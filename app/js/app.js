@@ -5,7 +5,8 @@ import { db, askPersist } from './db.js';
 import { processPhoto, loadBitmap, drawScaled, blobToDataURL, dataURLToBlob } from './image.js';
 import { buildBackup, parseBackup, backupFileName } from './backup.js';
 import { preselect } from './color.js';
-import { getPosition, fetchForecast, searchCity, cacheUsable, hhmm } from './weather.js';
+import { getPosition, fetchForecast, searchCity, cacheUsable, hhmm, fetchTripWeather, localISO, addDays, splitTripDates } from './weather.js';
+import { planTrip, replanDay, bestForDay, packingList, tripProblem, normTrip, weatherMoved } from './trip.js';
 import { candidates, pickNext, explain, applyFeedback, markWorn, tempWord } from './engine.js';
 import { detectFromCanvas, pickColor } from './detect.js';
 
@@ -28,8 +29,9 @@ const S = {
   lastBackup: 0,
   plans: defaultPlans(),
   favs: [],
+  trip: null,
 };
-const STATE_KEYS = ['score', 'pair', 'worn', 'occ', 'manualTemp', 'manualRain', 'last', 'theme', 'seeded', 'weatherMode', 'place', 'lastBackup', 'plans', 'favs'];
+const STATE_KEYS = ['score', 'pair', 'worn', 'occ', 'manualTemp', 'manualRain', 'last', 'theme', 'seeded', 'weatherMode', 'place', 'lastBackup', 'plans', 'favs', 'trip'];
 const planEntries = () => S.plans.map(p => [p.id, p.name]);
 const planName = id => (S.plans.find(p => p.id === id) || {}).name;
 
@@ -163,10 +165,22 @@ function next() {
   if (r.err) { err = r.err; cur = null; notes = []; return renderToday(); }
   err = null;
   notes = r.notes;
-  cur = pickNext(r.list, seen);
+  cur = (!seen.size && tripToday()) || pickNext(r.list, seen);
   liked = false;
   wornToday = false;
   renderToday();
+}
+
+// Si hoy es un día del viaje, lo primero que sale es el outfit que se preparó para hoy.
+function tripToday() {
+  if (!S.trip) return null;
+  const d = S.trip.days.find(x => x.date === localISO());
+  if (!d || !d.items.length) return null;
+  const items = d.items.map(id => S.items.find(i => i.id === id));
+  if (items.some(i => !i)) return null;
+  const key = d.items.slice().sort().join('|');
+  seen.add(key);
+  return { key, items, why: ['es lo que preparaste para el viaje a ' + S.trip.place.name] };
 }
 
 const ICON = {
@@ -858,14 +872,241 @@ $('#importFile').onchange = async e => {
   };
 };
 
+/* ---------- viaje ---------- */
+// Una pantalla dentro de Hoy: destino, fechas y plan; después la maleta y un outfit por día.
+const MONTH = { day: 'numeric', month: 'long', timeZone: 'UTC' };
+const isoDate = iso => new Date(iso + 'T12:00:00Z');
+const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+function rangeLabel(a, b) {
+  const da = isoDate(a), db2 = isoDate(b);
+  if (a === b) return 'El ' + da.toLocaleDateString('es-ES', MONTH);
+  if (a.slice(0, 7) === b.slice(0, 7)) return `Del ${da.getUTCDate()} al ${db2.toLocaleDateString('es-ES', MONTH)}`;
+  return `Del ${da.toLocaleDateString('es-ES', MONTH)} al ${db2.toLocaleDateString('es-ES', MONTH)}`;
+}
+const dayLabel = iso => cap(isoDate(iso).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', timeZone: 'UTC' }));
+const tripBase = () => ({ occ: S.trip.occ, occName: planName(S.trip.occ), favs: S.favs, score: S.score, pair: S.pair, rng: Math.random });
+const byIdNow = () => new Map(S.items.map(i => [i.id, i]));
+
+let tripDraft = null, tripBusy = false, tripDel = false, tripSeen = [];
+
+function renderTripRow() {
+  const t = S.trip;
+  $('#tripRowTitle').textContent = t ? 'Viaje a ' + t.place.name : 'Preparar un viaje';
+  $('#tripRowSub').textContent = t ? rangeLabel(t.start, t.end) : 'Ropa para cada día con el tiempo de allí';
+}
+$('#tripRow').onclick = () => openTrip();
+$('#tripBack').onclick = () => showTab('today');
+
+function openTrip() {
+  showTab('trip');
+  if (S.trip) { tripDraft = null; renderTripOut(); refreshTrip(); } else openTripForm();
+}
+
+function openTripForm() {
+  const today = localISO();
+  const t = S.trip;
+  tripDraft = t
+    ? { place: t.place, start: t.start < today ? today : t.start, end: t.end, occ: t.occ }
+    : { place: null, start: addDays(today, 1), end: addDays(today, 3), occ: S.occ };
+  tripDel = false;
+  $('#tripTitle').textContent = t ? 'Cambiar viaje' : 'Preparar un viaje';
+  $('#tripForm').hidden = false;
+  $('#tripOut').hidden = true;
+  $('#tripCity').value = tripDraft.place ? tripDraft.place.name : '';
+  $('#tripCityResults').innerHTML = tripDraft.place ? placeChosen(tripDraft.place) : '';
+  for (const id of ['#tripStart', '#tripEnd']) $(id).min = today;
+  $('#tripStart').value = tripDraft.start;
+  $('#tripEnd').value = tripDraft.end;
+  $('#tripStatus').textContent = '';
+  $('#tripCancel').hidden = !t;
+  mkChips($('#tripOcc'), planEntries(), v => tripDraft.occ === v, v => { tripDraft.occ = v; });
+}
+const placeChosen = p => `<p class="note">Destino: ${esc(p.name)}${p.detail ? ', ' + esc(p.detail) : ''}.</p>`;
+
+async function tripSearch() {
+  const q = $('#tripCity').value.trim();
+  if (q.length < 2) return;
+  const box = $('#tripCityResults');
+  box.innerHTML = '<p class="note">Buscando.</p>';
+  try {
+    const list = await searchCity(q);
+    box.innerHTML = list.length
+      ? list.map((c, i) => `<button class="btn small" type="button" data-i="${i}">${esc(c.name)}${c.detail ? ' <span class="note">' + esc(c.detail) + '</span>' : ''}</button>`).join('')
+      : '<p class="note">No se encontró esa ciudad.</p>';
+    box.onclick = ev => {
+      const b = ev.target.closest('[data-i]');
+      if (!b) return;
+      const c = list[+b.dataset.i];
+      tripDraft.place = { name: c.name, detail: c.detail, lat: c.lat, lon: c.lon };
+      $('#tripCity').value = c.name;
+      box.innerHTML = placeChosen(tripDraft.place);
+    };
+  } catch (e) {
+    box.innerHTML = '<p class="note">No se pudo buscar. Revisa la conexión.</p>';
+  }
+}
+$('#tripCityBtn').onclick = tripSearch;
+$('#tripCity').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); tripSearch(); } });
+$('#tripCity').addEventListener('input', () => {
+  if (tripDraft && tripDraft.place && $('#tripCity').value.trim() !== tripDraft.place.name) {
+    tripDraft.place = null;
+    $('#tripCityResults').innerHTML = '';
+  }
+});
+$('#tripCancel').onclick = () => { tripDraft = null; renderTripOut(); };
+
+$('#tripForm').onsubmit = async e => {
+  e.preventDefault();
+  if (tripBusy || !tripDraft) return;
+  const st = $('#tripStatus');
+  tripDraft.start = $('#tripStart').value;
+  tripDraft.end = $('#tripEnd').value;
+  if (!tripDraft.place) { st.textContent = $('#tripCity').value.trim() ? 'Toca Buscar y elige el destino de la lista.' : 'Escribe el destino y toca Buscar.'; return; }
+  const bad = tripProblem(tripDraft.start, tripDraft.end, localISO());
+  if (bad) { st.textContent = bad; return; }
+  tripBusy = true;
+  $('#tripGo').disabled = true;
+  st.textContent = `Mirando el tiempo en ${tripDraft.place.name}.`;
+  try {
+    const days = await fetchTripWeather(tripDraft.place, tripDraft.start, tripDraft.end);
+    const old = S.trip;
+    S.trip = { place: tripDraft.place, start: tripDraft.start, end: tripDraft.end, occ: tripDraft.occ, days: [], packed: [], updatedAt: Date.now() };
+    const r = planTrip(S.items, days, tripBase());
+    if (r.err) { S.trip = old; st.textContent = r.err; return; }
+    S.trip.days = r.days;
+    const used = new Set(r.days.flatMap(d => d.items));
+    S.trip.packed = old ? old.packed.filter(id => used.has(id)) : [];
+    tripSeen = r.days.map(() => new Set());
+    tripDraft = null;
+    saveState();
+    renderTripOut();
+    seen.clear(); next();
+    window.scrollTo(0, 0);
+  } catch (err) {
+    st.textContent = 'No se pudo consultar el tiempo de allí. Revisa la conexión y vuelve a probar.';
+  } finally {
+    tripBusy = false;
+    $('#tripGo').disabled = false;
+  }
+};
+
+const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg>';
+function renderTripOut() {
+  const t = S.trip;
+  if (!t) return openTripForm();
+  $('#tripForm').hidden = true;
+  $('#tripOut').hidden = false;
+  $('#tripTitle').textContent = 'Viaje a ' + t.place.name;
+  $('#tripSub').textContent = `${rangeLabel(t.start, t.end)}. Plan: ${planName(t.occ) || 'Casual'}.`;
+  const est = t.days.some(d => d.est);
+  $('#tripEst').hidden = !est;
+  $('#tripEst').textContent = 'Aún falta para el viaje: los días marcados como aproximado usan el tiempo de esas fechas en los últimos años. Se actualizará con la previsión cuando falten menos de 16 días.';
+  const list = packingList(t.days, S.items);
+  const packed = new Set(t.packed);
+  const done = list.filter(x => packed.has(x.item.id)).length;
+  $('#tripBag').innerHTML = `
+    <div class="card-head"><h3>La maleta</h3><span class="progress" id="bagCount">${done} de ${list.length} metidas</span></div>
+    <div class="bag">${list.map(({ item, times }) => `
+      <label class="bag-row"><input class="vh" type="checkbox" data-pack="${esc(item.id)}" ${packed.has(item.id) ? 'checked' : ''}>
+        ${mini(item)}<span class="nm">${esc(item.name)}<small>${times === 1 ? '1 día' : times + ' días'}</small></span><span class="check">${CHECK}</span></label>`).join('')}
+    </div>`;
+  const by = byIdNow();
+  $('#tripDays').innerHTML = t.days.map((d, i) => {
+    const items = d.items.map(id => by.get(id)).filter(Boolean).sort((a, b) => SHOW_ORDER.indexOf(a.cat) - SHOW_ORDER.indexOf(b.cat));
+    const wx = `${d.temp}°${d.tempMin !== d.temp ? ', mínima ' + d.tempMin + '°' : ''}${d.rain ? ', lluvia' : ''}${d.est ? ', aproximado' : ''}`;
+    return `<div class="card day">
+      <div class="card-head"><h3>${esc(dayLabel(d.date))}</h3><span class="day-wx">${esc(wx)}</span></div>
+      <div class="outfit n${items.length}">${items.map(it => tile(it, 'tabindex="-1"', true)).join('')}</div>
+      <div class="day-foot"><p class="note">${esc(explain({ why: d.why || [] }))}</p><button class="btn small" type="button" data-other="${i}">Otra</button></div>
+    </div>`;
+  }).join('');
+  $('#tripDelete').textContent = tripDel ? 'Toca otra vez para borrar' : 'Borrar viaje';
+}
+
+$('#tripBag').addEventListener('change', e => {
+  const id = e.target.dataset.pack;
+  if (!id || !S.trip) return;
+  const set = new Set(S.trip.packed);
+  if (e.target.checked) set.add(id); else set.delete(id);
+  S.trip.packed = [...set];
+  saveState();
+  const n = $('#tripBag').querySelectorAll('input:checked').length;
+  $('#bagCount').textContent = `${n} de ${$('#tripBag').querySelectorAll('input').length} metidas`;
+});
+$('#tripDays').addEventListener('click', e => {
+  const b = e.target.closest('[data-other]');
+  if (!b || !S.trip) return;
+  const i = +b.dataset.other;
+  tripSeen[i] = tripSeen[i] || new Set();
+  const r = replanDay(S.items, S.trip, i, tripBase(), tripSeen[i]);
+  if (r.err) { toast(r.err); return; }
+  S.trip.days[i] = { ...S.trip.days[i], items: r.items, why: r.why };
+  const used = new Set(S.trip.days.flatMap(d => d.items));
+  S.trip.packed = S.trip.packed.filter(id => used.has(id));
+  saveState();
+  renderTripOut();
+  if (S.trip.days[i].date === localISO()) { seen.clear(); next(); }
+});
+$('#tripEdit').onclick = () => { openTripForm(); window.scrollTo(0, 0); };
+$('#tripDelete').onclick = () => {
+  if (!tripDel) { tripDel = true; renderTripOut(); return; }
+  tripDel = false;
+  S.trip = null;
+  saveState();
+  toast('Viaje borrado.');
+  seen.clear(); next();
+  showTab('today');
+};
+
+// Al abrir el viaje: si hay días con estimación que ya tienen previsión, o la previsión tiene más de 3 horas,
+// se vuelve a mirar el tiempo. Los días cuyo tiempo cambia bastante reciben un outfit nuevo.
+async function refreshTrip() {
+  const t = S.trip;
+  if (!t || tripBusy || !navigator.onLine) return;
+  const today = localISO();
+  const { forecast } = splitTripDates(t.days.map(d => d.date), today);
+  const fc = new Set(forecast);
+  const stale = t.days.some(d => fc.has(d.date) && d.est) || (forecast.length && Date.now() - t.updatedAt > 3 * 36e5);
+  if (!stale) return;
+  tripBusy = true;
+  try {
+    const start = t.start < today ? today : t.start;
+    const fresh = await fetchTripWeather(t.place, start, t.end, today);
+    if (S.trip !== t) return;
+    const byDate = new Map(fresh.map(d => [d.date, d]));
+    let changed = 0;
+    t.days.forEach((d, i) => {
+      const n = byDate.get(d.date);
+      if (!n) return;
+      const moved = weatherMoved(d, n);
+      t.days[i] = { ...d, temp: n.temp, tempMin: n.tempMin, rain: n.rain, est: n.est };
+      if (moved) {
+        const r = bestForDay(S.items, t, i, tripBase());
+        if (!r.err) { t.days[i].items = r.items; t.days[i].why = r.why; changed++; }
+      }
+    });
+    t.updatedAt = Date.now();
+    if (changed) {
+      const used = new Set(t.days.flatMap(d => d.items));
+      t.packed = t.packed.filter(id => used.has(id));
+      toast(changed === 1 ? 'El tiempo ha cambiado: he cambiado el outfit de 1 día.' : `El tiempo ha cambiado: he cambiado el outfit de ${changed} días.`);
+    }
+    saveState();
+    if (!$('#viewTrip').hidden && !tripDraft) renderTripOut();
+  } catch (e) { /* sin conexión: se queda lo que había */ } finally { tripBusy = false; }
+}
+
 /* ---------- pestañas ---------- */
 const TABS = { today: ['#tabToday', '#viewToday'], closet: ['#tabCloset', '#viewCloset'], favs: ['#tabFavs', '#viewFavs'], settings: ['#tabSettings', '#viewSettings'] };
+// 'trip' es una pantalla dentro de Hoy: la pestaña Hoy sigue marcada.
 function showTab(w) {
   for (const [k, [tab, view]] of Object.entries(TABS)) {
     $(view).hidden = k !== w;
-    $(tab).setAttribute('aria-selected', k === w);
+    $(tab).setAttribute('aria-selected', k === w || (w === 'trip' && k === 'today'));
   }
-  if (w !== 'today') renderCloset();
+  $('#viewTrip').hidden = w !== 'trip';
+  if (w === 'today') renderTripRow();
+  if (w === 'closet' || w === 'favs' || w === 'settings') renderCloset();
   if (w === 'settings') renderTheme();
   window.scrollTo(0, 0);
 }
@@ -883,6 +1124,7 @@ async function boot() {
     const moved = S.items.filter(i => i.example && (i.id === 'e2' || i.id === 'e5') && i.cat === 'top');
     if (moved.length) { moved.forEach(i => { i.cat = 'mid'; }); await db.putItems(moved); }
     S.favs = normFavs(S.favs, new Map(S.items.map(i => [i.id, i])));
+    S.trip = normTrip(S.trip, localISO(), new Set(S.items.map(i => i.id)));
     if (!S.seeded) {
       const ex = sampleItems();
       await db.putItems(ex);
@@ -898,6 +1140,7 @@ async function boot() {
   renderDate();
   askPersist();
   renderOcc();
+  renderTripRow();
   await loadCachedWeather();
   renderWeatherBtns();
   next();

@@ -339,3 +339,124 @@ test.describe('guía de instalación', () => {
     await expect(page.getByRole('link', { name: 'Probarla sin instalar' })).toHaveAttribute('href', '../');
   });
 });
+
+// Viaje: buscador de ciudades, previsión por fechas y años anteriores falsos.
+function hourlyRange(start, end, temp, extra = {}) {
+  const time = [], at = [], pp = [], pr = [];
+  for (let d = new Date(start + 'T00:00:00Z'), i = 0; d.toISOString().slice(0, 10) <= end; d.setUTCDate(d.getUTCDate() + 1), i++) {
+    const day = d.toISOString().slice(0, 10);
+    for (let h = 0; h < 24; h++) {
+      time.push(`${day}T${String(h).padStart(2, '0')}:00`);
+      at.push(typeof temp === 'function' ? temp(i) : temp);
+      pp.push(extra.rainDay === i ? 80 : 0);
+      pr.push(0);
+    }
+  }
+  return { utc_offset_seconds: 3600, hourly: { time, apparent_temperature: at, precipitation_probability: pp, precipitation: pr } };
+}
+async function mockTrip(page) {
+  const calls = { forecast: 0, archive: 0 };
+  await page.route('https://geocoding-api.open-meteo.com/**', r => r.fulfill({ json: { results: [{ name: 'Murcia', admin1: 'Región de Murcia', country: 'España', latitude: 37.98, longitude: -1.13 }] } }));
+  await page.route('https://api.open-meteo.com/**', r => {
+    const u = new URL(r.request().url());
+    if (!u.searchParams.get('start_date')) return r.fulfill({ json: forecast() });
+    calls.forecast++;
+    return r.fulfill({ json: hourlyRange(u.searchParams.get('start_date'), u.searchParams.get('end_date'), i => (i === 0 ? 26 : 7), { rainDay: 1 }) });
+  });
+  await page.route('https://archive-api.open-meteo.com/**', r => {
+    const u = new URL(r.request().url());
+    calls.archive++;
+    return r.fulfill({ json: hourlyRange(u.searchParams.get('start_date'), u.searchParams.get('end_date'), 15) });
+  });
+  return calls;
+}
+const inDays = (page, n) => page.evaluate(n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }, n);
+
+async function planTripTo(page, start, end) {
+  await page.click('#tripRow');
+  await expect(page.locator('#tripTitle')).toHaveText('Preparar un viaje');
+  await page.click('#tripGo');
+  await expect(page.locator('#tripStatus')).toHaveText('Escribe el destino y toca Buscar.');
+  await page.fill('#tripCity', 'Murcia');
+  await page.click('#tripCityBtn');
+  await page.click('#tripCityResults [data-i="0"]');
+  await expect(page.locator('#tripCityResults')).toContainText('Destino: Murcia, Región de Murcia, España.');
+  await page.fill('#tripStart', start);
+  await page.fill('#tripEnd', end);
+  await page.click('#tripGo');
+}
+
+test('viaje: un outfit por día con el tiempo de allí, maleta y otra propuesta', async ({ page }) => {
+  await mockWeather(page);
+  const calls = await mockTrip(page);
+  await page.goto('/');
+  await expect(page.locator('#why')).toBeVisible();
+  const start = await inDays(page, 2), end = await inDays(page, 3);
+  await planTripTo(page, start, end);
+  await expect(page.locator('#tripTitle')).toHaveText('Viaje a Murcia');
+  expect(calls.forecast).toBe(1);
+  expect(calls.archive).toBe(0);
+  await expect(page.locator('#tripEst')).toBeHidden();
+  const days = page.locator('#tripDays .day');
+  await expect(days).toHaveCount(2);
+  await expect(days.nth(0).locator('.day-wx')).toHaveText('26°');
+  await expect(days.nth(1).locator('.day-wx')).toHaveText('7°, lluvia');
+  await expect(days.nth(0).locator('.tile[data-cat="coat"]')).toHaveCount(0);
+  await expect(days.nth(1).locator('.tile[data-cat="coat"]')).toHaveCount(1);
+  const n = await page.locator('#tripBag .bag-row').count();
+  expect(n).toBeGreaterThan(3);
+  await expect(page.locator('#bagCount')).toHaveText(`0 de ${n} metidas`);
+  await page.locator('#tripBag .bag-row').first().click();
+  await expect(page.locator('#bagCount')).toHaveText(`1 de ${n} metidas`);
+  const before = await days.nth(1).locator('.tile').allTextContents();
+  await days.nth(1).locator('[data-other]').click();
+  await expect.poll(() => days.nth(1).locator('.tile').allTextContents()).not.toEqual(before);
+  await noHorizontalScroll(page);
+
+  // Queda guardado y se ve en Hoy.
+  await page.waitForTimeout(400);
+  await page.reload();
+  await expect(page.locator('#tripRowTitle')).toHaveText('Viaje a Murcia');
+  await page.click('#tripRow');
+  await expect(page.locator('#tripBag input:checked')).toHaveCount(1);
+  await page.click('#tripBack');
+  await expect(page.locator('#viewToday')).toBeVisible();
+  await page.click('#tripRow');
+  await page.click('#tripDelete');
+  await expect(page.locator('#tripDelete')).toHaveText('Toca otra vez para borrar');
+  await page.click('#tripDelete');
+  await expect(page.locator('#tripRowTitle')).toHaveText('Preparar un viaje');
+});
+
+test('viaje lejano: estima el tiempo con años anteriores y lo avisa', async ({ page }) => {
+  await mockWeather(page);
+  const calls = await mockTrip(page);
+  await page.goto('/');
+  await expect(page.locator('#why')).toBeVisible();
+  await planTripTo(page, await inDays(page, 40), await inDays(page, 42));
+  await expect(page.locator('#tripTitle')).toHaveText('Viaje a Murcia');
+  expect(calls.archive).toBe(3);
+  await expect(page.locator('#tripEst')).toBeVisible();
+  await expect(page.locator('#tripDays .day')).toHaveCount(3);
+  await expect(page.locator('#tripDays .day-wx').first()).toHaveText('15°, aproximado');
+});
+
+test('viaje: avisa de fechas que no valen', async ({ page }) => {
+  await mockWeather(page);
+  await mockTrip(page);
+  await page.goto('/');
+  await planTripTo(page, await inDays(page, 5), await inDays(page, 3));
+  await expect(page.locator('#tripStatus')).toHaveText('La vuelta tiene que ser después de la ida.');
+});
+
+test('viaje que empieza hoy: Hoy propone primero lo preparado', async ({ page }) => {
+  await mockWeather(page);
+  await mockTrip(page);
+  await page.goto('/');
+  await planTripTo(page, await inDays(page, 0), await inDays(page, 1));
+  await expect(page.locator('#tripTitle')).toHaveText('Viaje a Murcia');
+  const planned = await page.locator('#tripDays .day').first().locator('.tile .nm').allTextContents();
+  await page.click('#tripBack');
+  await expect(page.locator('#why')).toContainText('preparaste para el viaje a Murcia');
+  expect((await page.locator('#outfitCard .tile .nm').allTextContents()).sort()).toEqual(planned.sort());
+});

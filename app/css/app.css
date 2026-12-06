@@ -236,3 +236,34 @@ html.intro :is(.masthead h1,.mh-date,.view>*,.tabs){animation:introSafety 0s 9s 
 .sp-letters span{display:inline-block;opacity:0;transform:translateY(.14em);transition:opacity .35s ease,transform .5s cubic-bezier(.2,.8,.2,1)}
 .sp-letters.on span{opacity:1;transform:none;transition-delay:.22s}
 .sp-letters.on span:nth-child(2){transition-delay:.3s}.sp-letters.on span:nth-child(3){transition-delay:.38s}.sp-letters.on span:nth-child(4){transition-delay:.46s}
+
+/* Viaje */
+.trip-row{flex-direction:row;align-items:center;gap:14px;border:0;width:100%;text-align:left;font:inherit;color:var(--ink);cursor:pointer;padding:14px 16px;transition:transform .2s cubic-bezier(.3,.7,.4,1)}
+.trip-row:active{transform:scale(.98)}
+.trip-ico{width:40px;height:40px;border-radius:12px;background:var(--tint);color:var(--primary);display:grid;place-items:center;flex:none}
+.trip-ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.trip-txt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.trip-txt b{font-weight:600}
+.trip-txt small{font-size:.824rem;color:var(--muted)}
+.back{display:inline-flex;align-items:center;gap:2px;margin:-2px 0 -8px -6px}
+.back svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.dates{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dates .field{min-height:44px;font:inherit;-webkit-appearance:none;appearance:none;text-align:left}
+.notice-line{margin:0;background:var(--tint);border-radius:14px;padding:10px 14px;font-size:.824rem;line-height:1.38}
+.bag{display:flex;flex-direction:column}
+.bag-row{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:.5px solid var(--sep);cursor:pointer}
+.bag-row:last-child{border-bottom:0}
+.bag-row .nm{flex:1;display:flex;flex-direction:column;gap:1px;transition:color .2s ease}
+.bag-row small{color:var(--muted);font-size:.765rem}
+.check{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--sep);display:grid;place-items:center;flex:none;transition:background-color .2s ease,border-color .2s ease}
+.check svg{width:16px;height:16px;fill:none;stroke:var(--primary-ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .15s ease}
+.bag-row input:checked~.check{background:var(--primary);border-color:var(--primary)}
+.bag-row input:checked~.check svg{opacity:1}
+.bag-row input:checked~.nm{color:var(--muted)}
+.bag-row input:focus-visible~.check{outline:2px solid var(--primary);outline-offset:2px}
+.day-wx{font-size:.824rem;color:var(--muted);text-align:right}
+.day .tile{cursor:default}
+.day-foot{display:flex;align-items:center;gap:12px}
+.day-foot .note{flex:1}
+.day-foot .btn{flex:none}
+#tripCancel[hidden]+#tripGo{grid-column:1/-1}

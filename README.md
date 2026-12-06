@@ -15,6 +15,7 @@ app/                 la web que se publica (HTML, CSS, JS, iconos, service worke
   js/detect.js       enlace entre el lienzo del navegador y color.js; tocar para tomar color
   js/engine.js       motor de sugerencias portado del prototipo (puro, probado en Node)
   js/plans.js        planes editables: añadir, renombrar y quitar (puro, probado en Node)
+  js/trip.js         viajes: un outfit por día y la maleta (puro, probado en Node)
   js/favs.js         outfits favoritos: validación, nombres y limpieza (puro, probado en Node)
   js/weather.js      Open Meteo: previsión, resumen de 8:00 a 22:00, búsqueda de ciudad
   js/backup.js       exportar e importar el armario en JSON con las fotos
@@ -150,6 +151,17 @@ que se abre la app. Si cambias la lista de archivos de `app/sw.js`, sube tambié
   capa más (2 puntos de más). Siguen contando el tiempo, el plan y lo usado en los últimos días, así que no salen
   siempre. Guardar uno cuenta también como Me gusta. Al borrar una prenda se quitan los favoritos que la llevan.
   Viajan en la copia de seguridad.
+* **Viajes:** en Hoy, **Preparar un viaje**: destino (buscador de Open Meteo), ida, vuelta (hasta 14 días) y plan.
+  Para cada día se mira el tiempo de allí: previsión real si falta menos de 16 días y, si no, una estimación con
+  la misma fecha de los 3 años anteriores (archivo de Open Meteo; media de sensación térmica y lluvia si llovió
+  1 mm o más en al menos la mitad de los años), marcada como aproximada. El outfit de cada día sale del mismo
+  motor que Hoy, con ventaja para volver a usar lo que ya va en la maleta (parte de abajo 2, calzado 3, jersey 2,
+  abrigo 2,5) y sin repetir parte de arriba o vestido en días seguidos, para llevar menos ropa. La maleta es la
+  lista de prendas sin repetir, con casillas para ir marcando. Cada día tiene su botón Otra. Al abrir el viaje se
+  vuelve a mirar el tiempo si había estimaciones que ya tienen previsión o si la previsión tiene más de 3 horas;
+  los días cuyo tiempo cambia 3 grados o pasa a llover (o deja) reciben un outfit nuevo. Durante el viaje, Hoy
+  propone primero lo preparado para ese día. El viaje se borra solo un día después de la vuelta y viaja en la
+  copia de seguridad.
 * **Color:** recorte central reducido a 64 px, k medias (k = 4) en Lab con más peso en el centro, descarte
   de grupos parecidos al borde de la foto y que lo ocupan, nombre por cercanía CIEDE2000 a varias referencias
   por color. Los grupos con tono de piel pesan algo menos, para no confundir piel con prenda. Se proponen hasta 3

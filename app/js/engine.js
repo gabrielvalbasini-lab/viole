@@ -1,1 +1,176 @@
-// Se completa en su paso.
+// Motor de sugerencias. Portado de scoreOutfit y candidates del prototipo, sin estado global:
+// todo lo que necesita llega en ctx para poder probarlo.
+//
+// ctx = {
+//   temp,        temperatura que decide el nivel de abrigo (media del día)
+//   tempMin,     temperatura que decide la chaqueta (mínima del día); si falta, se usa temp
+//   rain,        true si hay lluvia probable
+//   occ,         plan elegido: casual, trabajo, elegante o deporte
+//   score,       { idPrenda: puntos }      aprendido con Me gusta y No me gusta
+//   pair,        { 'idA~idB': puntos }     aprendido por parejas de prendas
+//   worn,        { idPrenda: marcaDeTiempo } última vez que se puso
+//   now,         marca de tiempo actual
+//   rng,         generador de números aleatorios entre 0 y 1
+// }
+import { COLORS, OCC } from './catalog.js';
+
+export const SCORE_LIMIT = 4;
+export const PAIR_LIMIT = 3;
+export const REPEAT_DAYS = 4;
+export const TRIES = 500;
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+export const pairKey = (a, b) => [a.id, b.id].sort().join('~');
+const daysSince = (ts, now) => (ts ? (now - ts) / 864e5 : 99);
+
+export const warmthNeed = t => 1 + (25 - t) / 8;
+
+export function tempWord(t) {
+  return t <= 4 ? 'Mucho frío' : t <= 10 ? 'Frío' : t <= 15 ? 'Fresquito' : t <= 20 ? 'Templado' : t <= 25 ? 'Agradable' : t <= 30 ? 'Calor' : 'Mucho calor';
+}
+
+// Colores no neutros de un conjunto. Las prendas estampadas cuentan como neutras.
+export function chromaticColors(items) {
+  const set = new Set();
+  for (const i of items) {
+    if (i.pattern) continue;
+    for (const c of i.colors) if (COLORS[c] && !COLORS[c].neutral) set.add(c);
+  }
+  return [...set];
+}
+
+export function hueDistance(a, b) {
+  const d = Math.abs(COLORS[a].hue - COLORS[b].hue);
+  return Math.min(d, 360 - d);
+}
+
+// Dos colores combinan si están cerca en el círculo de matiz o casi opuestos.
+export const colorsMatch = (a, b) => { const d = hueDistance(a, b); return d < 45 || d >= 150; };
+
+export function scoreOutfit(items, base, coat, ctx) {
+  const t = ctx.temp;
+  const tc = ctx.tempMin ?? t;
+  let s = 0;
+  const why = [];
+
+  // Abrigo
+  const need = warmthNeed(t);
+  const bw = base.reduce((a, i) => a + i.warm, 0) / base.length;
+  const w = bw + (coat ? coat.warm * 0.8 : 0);
+  const diff = Math.abs(w - need);
+  s -= diff * 2.2;
+  if (diff <= 0.8) why.push(t < 14 ? `abrigado para ${t}°` : t >= 24 ? `fresco para ${t}°` : `buen nivel de abrigo para ${t}°`);
+  if (tc < 14 && !coat) s -= 3;
+  if (coat && tc >= 22 && !ctx.rain) s -= 4;
+  if (ctx.rain && coat) { s += 1; why.push('con chaqueta por la lluvia'); }
+
+  // Plan
+  let mism = 0;
+  for (const i of items) {
+    if (i === coat) continue;
+    if (i.occ.includes(ctx.occ)) s += 1; else { mism++; s -= 2; }
+  }
+  if (!mism && OCC[ctx.occ]) why.push('encaja con el plan ' + OCC[ctx.occ].toLowerCase());
+
+  // Color
+  const chrom = chromaticColors(items);
+  if (!chrom.length) { s += 1; why.push('colores neutros que siempre combinan'); }
+  else {
+    if (chrom.length > 2) s -= 4;
+    let clash = false;
+    for (let a = 0; a < chrom.length; a++) {
+      for (let b = a + 1; b < chrom.length; b++) {
+        const d = hueDistance(chrom[a], chrom[b]);
+        if (d < 45) s += 0.6; else if (d >= 150) s += 0.3; else { s -= 2.5; clash = true; }
+      }
+    }
+    if (chrom.length === 1) { s += 0.5; why.push('un toque de ' + chrom[0]); }
+    else if (!clash && chrom.length === 2) why.push('colores que armonizan');
+  }
+  const tb = items.filter(i => (i.cat === 'top' || i.cat === 'bottom') && !i.pattern);
+  if (tb.length === 2 && tb.every(i => i.colors[0] === 'vaquero')) s -= 1.5;
+
+  // Gustos y repeticiones
+  for (const i of items) {
+    s += (ctx.score[i.id] || 0) * 0.8;
+    const d = daysSince(ctx.worn[i.id], ctx.now);
+    if (d < REPEAT_DAYS) s -= (REPEAT_DAYS - d) * 1.2;
+  }
+  for (let a = 0; a < items.length; a++) for (let b = a + 1; b < items.length; b++) s += (ctx.pair[pairKey(items[a], items[b])] || 0) * 1.5;
+
+  s += ctx.rng() * 1.2;
+  return { score: s, why: why.slice(0, 3) };
+}
+
+// Qué falta en el armario para poder proponer algo. Devuelve null si no falta nada.
+export function missingMessage(items) {
+  const has = c => items.some(i => i.cat === c);
+  const set = has('top') && has('bottom');
+  const need = [];
+  if (!set && !has('dress')) {
+    if (has('top')) need.push('una parte de abajo');
+    else if (has('bottom')) need.push('una parte de arriba');
+    else need.push('una parte de arriba y una de abajo, o un vestido');
+  }
+  if (!has('shoes')) need.push('algún calzado');
+  if (!need.length) return null;
+  return 'Para proponerte un outfit falta ' + need.join(' y ') + '.';
+}
+
+export function candidates(all, ctx, tries = TRIES) {
+  const err = missingMessage(all);
+  if (err) return { err };
+  const by = c => all.filter(i => i.cat === c);
+  const tops = by('top'), bots = by('bottom'), dr = by('dress'), co = by('coat'), sh = by('shoes');
+  const canSet = tops.length > 0 && bots.length > 0;
+  const rnd = a => a[Math.floor(ctx.rng() * a.length)];
+  const tc = ctx.tempMin ?? ctx.temp;
+  const map = new Map();
+  for (let n = 0; n < tries; n++) {
+    const useDress = dr.length && (!canSet || ctx.rng() < 0.3);
+    const base = useDress ? [rnd(dr)] : [rnd(tops), rnd(bots)];
+    let coat = null;
+    if (co.length) {
+      const p = tc < 14 ? 1 : tc < 19 ? 0.5 : (ctx.rain && tc < 24) ? 0.5 : 0;
+      if (ctx.rng() < p) coat = rnd(co);
+    }
+    const items = [...base, coat, rnd(sh)].filter(Boolean);
+    const key = items.map(i => i.id).sort().join('|');
+    if (map.has(key)) continue;
+    const r = scoreOutfit(items, base, coat, ctx);
+    map.set(key, { key, items, score: r.score, why: r.why });
+  }
+  const list = [...map.values()].sort((a, b) => b.score - a.score);
+  const notes = [];
+  if (tc < 14 && !co.length) notes.push('Hace frío y no tienes ningún abrigo guardado.');
+  return { list, notes };
+}
+
+// La mejor propuesta que no se haya visto todavía. Si ya se vieron todas, vuelve a empezar.
+export function pickNext(list, seen) {
+  let pick = list.find(o => !seen.has(o.key));
+  if (!pick) { seen.clear(); pick = list[0]; }
+  if (pick) seen.add(pick.key);
+  return pick || null;
+}
+
+export function explain(o) {
+  if (!o || !o.why.length) return 'Es la mejor combinación que encaja con tu armario hoy.';
+  const t = o.why.join(', ');
+  return 'Elegido por: ' + t + '.';
+}
+
+// Me gusta (+1) o No me gusta (-1): ajusta la puntuación de cada prenda y de cada pareja, con límites.
+export function applyFeedback(state, items, delta) {
+  for (const i of items) state.score[i.id] = clamp((state.score[i.id] || 0) + delta, -SCORE_LIMIT, SCORE_LIMIT);
+  for (let a = 0; a < items.length; a++) {
+    for (let b = a + 1; b < items.length; b++) {
+      const k = pairKey(items[a], items[b]);
+      state.pair[k] = clamp((state.pair[k] || 0) + delta, -PAIR_LIMIT, PAIR_LIMIT);
+    }
+  }
+}
+
+export function markWorn(state, items, now) {
+  for (const i of items) state.worn[i.id] = now;
+}

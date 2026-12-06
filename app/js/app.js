@@ -2,6 +2,7 @@ import { CATS, SHORT, SHOW_ORDER, OCC, WARM, COLORS, SIL, sampleItems } from './
 import { db, askPersist } from './db.js';
 import { processPhoto, loadBitmap, drawScaled } from './image.js';
 import { preselect } from './color.js';
+import { candidates, pickNext, explain, applyFeedback, markWorn, tempWord } from './engine.js';
 import { detectFromCanvas, pickColor } from './detect.js';
 
 const $ = s => document.querySelector(s);
@@ -93,8 +94,108 @@ $('#themeBtn').onclick = () => {
 };
 
 /* ---------- vista Hoy ---------- */
+// Tiempo que usa el motor. Lo rellena el módulo de tiempo; si no hay datos, se usa el modo manual.
+const W = { mode: 'manual', temp: 15, tempMin: 15, rain: false };
+
+function weatherCtx() {
+  if (W.mode === 'auto') return { temp: W.temp, tempMin: W.tempMin, rain: W.rain };
+  return { temp: S.manualTemp, tempMin: S.manualTemp, rain: S.manualRain };
+}
+
+function renderWeather() {
+  const w = weatherCtx();
+  $('#tempVal').textContent = w.temp + '°';
+  let d = tempWord(w.temp);
+  if (W.mode === 'auto' && w.tempMin !== w.temp) d += ', mínima ' + w.tempMin + '°';
+  if (w.rain) d += ', lluvia';
+  $('#tempDesc').textContent = d;
+  $('#manualBox').hidden = W.mode === 'auto';
+  $('#temp').value = S.manualTemp;
+  $('#rain').checked = S.manualRain;
+}
+
+let cur = null, err = null, notes = [], liked = false, wornToday = false;
+const seen = new Set();
+
+function next() {
+  const ctx = { ...weatherCtx(), occ: S.occ, score: S.score, pair: S.pair, worn: S.worn, now: Date.now(), rng: Math.random };
+  const r = candidates(S.items, ctx);
+  if (r.err) { err = r.err; cur = null; notes = []; return renderToday(); }
+  err = null;
+  notes = r.notes;
+  cur = pickNext(r.list, seen);
+  liked = false;
+  wornToday = false;
+  renderToday();
+}
+
 function renderToday() {
-  $('#outfitCard').innerHTML = '<p class="empty">Pronto verás aquí tu outfit de hoy.</p>';
+  renderWeather();
+  const box = $('#outfitCard');
+  if (err) {
+    box.innerHTML = `<h2>Tu outfit de hoy</h2><p class="empty">${esc(err)}</p><button class="btn primary" type="button" id="goCloset">Ir a mi armario</button>`;
+    $('#goCloset').onclick = () => showTab('closet');
+    return;
+  }
+  if (!cur) { box.innerHTML = '<p class="empty">Preparando tu outfit.</p>'; return; }
+  const items = [...cur.items].sort((a, b) => SHOW_ORDER.indexOf(a.cat) - SHOW_ORDER.indexOf(b.cat));
+  box.innerHTML = `
+    <h2>Tu outfit de hoy</h2>
+    <div class="outfit">${items.map(i => tile(i, `data-edit="${esc(i.id)}" aria-label="${esc(i.name)}"`)).join('')}</div>
+    <p class="why" id="why">${esc(explain(cur))}</p>
+    ${notes.map(n => `<p class="note">${esc(n)}</p>`).join('')}
+    <div class="btns">
+      <button class="btn" type="button" id="bLike" aria-pressed="${liked}">${liked ? 'Te gusta' : 'Me gusta'}</button>
+      <button class="btn" type="button" id="bDislike">No me gusta</button>
+      <button class="btn" type="button" id="bNext">Otra propuesta</button>
+      <button class="btn primary" type="button" id="bWear" aria-pressed="${wornToday}">${wornToday ? 'Anotado para hoy' : 'Me lo pongo hoy'}</button>
+    </div>`;
+  $('#bNext').onclick = next;
+  $('#bDislike').onclick = () => {
+    applyFeedback(S, cur.items, -1);
+    saveState();
+    toast('Anotado. Esa combinación saldrá menos.');
+    next();
+  };
+  $('#bLike').onclick = () => {
+    if (liked) return;
+    applyFeedback(S, cur.items, 1);
+    liked = true;
+    saveState();
+    toast('Anotado. Saldrá más a menudo.');
+    renderToday();
+  };
+  $('#bWear').onclick = () => {
+    if (wornToday) return;
+    markWorn(S, cur.items, Date.now());
+    wornToday = true;
+    saveState();
+    toast('Perfecto. Estas prendas descansarán unos días.');
+    renderToday();
+  };
+}
+
+$('#outfitCard').addEventListener('click', e => {
+  const b = e.target.closest('[data-edit]');
+  if (!b) return;
+  const it = S.items.find(i => i.id === b.dataset.edit);
+  if (it) { showTab('closet'); openEdit(it); }
+});
+
+function weatherChanged() { seen.clear(); next(); }
+
+let tt;
+$('#temp').oninput = e => {
+  S.manualTemp = +e.target.value;
+  saveState();
+  renderWeather();
+  clearTimeout(tt);
+  tt = setTimeout(weatherChanged, 250);
+};
+$('#rain').onchange = e => { S.manualRain = e.target.checked; saveState(); weatherChanged(); };
+
+function renderOcc() {
+  mkChips($('#occChips'), Object.entries(OCC), v => S.occ === v, v => { S.occ = v; saveState(); seen.clear(); next(); });
 }
 
 /* ---------- vista Armario ---------- */
@@ -329,7 +430,7 @@ $('#fDelete').onclick = async () => {
   toast('Prenda borrada.');
 };
 
-function itemsChanged() { renderToday(); }
+function itemsChanged() { seen.clear(); next(); }
 
 /* ---------- pestañas ---------- */
 function showTab(w) {
@@ -362,7 +463,8 @@ async function boot() {
   }
   applyTheme();
   askPersist();
-  renderToday();
+  renderOcc();
+  next();
 }
 
 boot();
@@ -371,4 +473,4 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
-export { S, toast, renderToday, renderCloset, saveState };
+

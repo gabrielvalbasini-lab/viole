@@ -122,7 +122,9 @@ test('candidates genera outfits válidos, ordenados y sin duplicados', () => {
       const cats = o.items.map(i => i.cat);
       assert.equal(cats.filter(c => c === 'shoes').length, 1);
       assert.ok(cats.includes('dress') !== (cats.includes('top') && cats.includes('bottom')));
-      if (temp < 14) assert.ok(cats.includes('coat'), 'con frío siempre lleva abrigo');
+      if (temp < 14) assert.ok(cats.includes('coat') && cats.includes('mid'), 'con frío siempre lleva jersey y abrigo');
+      if (temp >= 20) assert.ok(!cats.includes('mid'), 'con calor no lleva jersey');
+      assert.ok(cats.filter(c => c === 'mid').length <= 1);
       if (temp >= 24) assert.ok(!cats.includes('coat'), 'con calor sin lluvia no lleva abrigo');
     }
   }
@@ -141,9 +143,48 @@ test('el plan deporte propone ropa de deporte', () => {
   assert.ok(best.items.filter(i => i.cat !== 'coat').every(i => i.occ.includes('deporte')), best.key);
 });
 
-test('avisa si hace frío y no hay abrigos', () => {
-  const r = candidates([top, bot, shoe], ctx({ temp: 5 }));
-  assert.deepEqual(r.notes, ['Hace frío y no tienes ningún abrigo guardado.']);
+test('avisa si hace frío y no hay abrigos ni jerseys', () => {
+  const jersey = it('j', 'mid', 'gris', 3);
+  assert.deepEqual(candidates([top, bot, shoe], ctx({ temp: 5 })).notes, ['Hace frío y no tienes ningún abrigo ni jersey guardado.']);
+  assert.deepEqual(candidates([top, bot, shoe, jersey], ctx({ temp: 5 })).notes, ['Hace frío y no tienes ningún abrigo guardado.']);
+  assert.deepEqual(candidates([top, bot, shoe, coat], ctx({ temp: 5 })).notes, ['Hace frío y no tienes ningún jersey ni sudadera guardado.']);
+  assert.deepEqual(candidates([top, bot, shoe, coat, jersey], ctx({ temp: 18 })).notes, []);
+});
+
+test('capas: con frío jersey y abrigo, templado una sola capa, con calor ninguna', () => {
+  const jersey = it('j', 'mid', 'gris', 3);
+  const tee = it('t', 'top', 'blanco', 1);
+  const jeans = it('b', 'bottom', 'vaquero', 2);
+  const all = [tee, jeans, shoe, jersey, coat];
+  const best = temp => candidates(all, ctx({ temp, rng: mulberry32(3) })).list[0].items.map(i => i.cat);
+  for (const temp of [2, 8, 12]) {
+    const cats = best(temp);
+    assert.ok(cats.includes('mid') && cats.includes('coat'), `${temp}°: ${cats}`);
+  }
+  const sweat = it('j2', 'mid', 'gris', 2);
+  for (const temp of [15, 18]) {
+    const base = [tee, jeans];
+    const one = s([...base, sweat, shoe], base, null, { temp });
+    assert.ok(one > s([...base, shoe], base, null, { temp }), `${temp}°: una capa mejor que ninguna`);
+    assert.ok(one > s([...base, sweat, shoe, coat], base, coat, { temp }), `${temp}°: una capa mejor que dos`);
+  }
+  for (const temp of [24, 30]) {
+    const cats = best(temp);
+    assert.ok(!cats.includes('mid') && !cats.includes('coat'), `${temp}°: ${cats}`);
+  }
+});
+
+test('por debajo de 8 grados prefiere abrigo a chaqueta ligera', () => {
+  const jersey = it('j', 'mid', 'gris', 3);
+  const denim = it('cv', 'coat', 'vaquero', 2);
+  const o = { temp: 6 };
+  assert.ok(s([top, bot, jersey, shoe, coat], [top, bot], coat, o) > s([top, bot, jersey, shoe, denim], [top, bot], denim, o));
+});
+
+test('con frío solo abrigo puntúa peor que jersey y abrigo', () => {
+  const jersey = it('j', 'mid', 'gris', 3);
+  const o = { temp: 10 };
+  assert.ok(s([top, bot, jersey, shoe, coat], [top, bot], coat, o) > s([top, bot, shoe, coat], [top, bot], coat, o));
 });
 
 test('pickNext no repite propuestas hasta agotarlas', () => {

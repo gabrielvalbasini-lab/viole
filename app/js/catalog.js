@@ -4,13 +4,14 @@ export const CATS = {
   top: 'Parte de arriba',
   bottom: 'Parte de abajo',
   dress: 'Vestido o mono',
+  mid: 'Jersey o sudadera',
   coat: 'Abrigo o chaqueta',
   shoes: 'Calzado',
 };
 
-export const SHORT = { top: 'Arriba', bottom: 'Abajo', dress: 'Vestido', coat: 'Abrigo', shoes: 'Calzado' };
+export const SHORT = { top: 'Arriba', bottom: 'Abajo', dress: 'Vestido', mid: 'Jersey', coat: 'Abrigo', shoes: 'Calzado' };
 
-export const SHOW_ORDER = ['dress', 'top', 'bottom', 'coat', 'shoes'];
+export const SHOW_ORDER = ['dress', 'top', 'mid', 'bottom', 'coat', 'shoes'];
 
 export const OCC = { casual: 'Casual', trabajo: 'Trabajo', elegante: 'Elegante', deporte: 'Deporte' };
 
@@ -41,6 +42,7 @@ export const SIL = {
   top: 'M8 3 3 6l2 4 2-1v11h10V9l2 1 2-4-5-3c-.5 1.5-1.8 2.5-4 2.5S8.5 4.5 8 3z',
   bottom: 'M7 3h10l1 18h-4.5L12 9l-1.5 12H6z',
   dress: 'M9 2h6l1 6 3 13H5l3-13z',
+  mid: 'M8 3 3 5.5 2 19h3.5L7 10v11h10V10l1.5 9H22l-1-13.5L16 3c-.6 1.4-2 2.2-4 2.2S8.6 4.4 8 3z',
   coat: 'M8 3 3 6l1 14h5V9l3 2 3-2v11h5l1-14-5-3-4 3z',
   shoes: 'M2 15c4 0 5-3 6-6l3 1c1 2 3 3 6 3 3 0 5 1 5 4v1H2z',
 };
@@ -51,10 +53,10 @@ export function sampleItems() {
   });
   return [
     m('e1', 'Camiseta blanca', 'top', 'blanco', 1, ['casual', 'trabajo']),
-    m('e2', 'Jersey de punto beige', 'top', 'beige', 3, ['casual', 'trabajo']),
+    m('e2', 'Jersey de punto beige', 'mid', 'beige', 3, ['casual', 'trabajo']),
     m('e3', 'Camisa azul', 'top', 'azul', 2, ['trabajo', 'elegante', 'casual']),
     m('e4', 'Top rosa', 'top', 'rosa', 1, ['casual', 'elegante']),
-    m('e5', 'Sudadera gris', 'top', 'gris', 2, ['deporte', 'casual']),
+    m('e5', 'Sudadera gris', 'mid', 'gris', 2, ['deporte', 'casual']),
     m('e6', 'Camiseta técnica', 'top', 'azul marino', 1, ['deporte']),
     m('e7', 'Vaqueros', 'bottom', 'vaquero', 2, ['casual', 'trabajo']),
     m('e8', 'Pantalón negro', 'bottom', 'negro', 2, ['trabajo', 'elegante', 'casual']),

@@ -110,8 +110,11 @@ que se abre la app. Si cambias la lista de archivos de `app/sw.js`, sube tambié
   mínima decide la chaqueta. Lluvia si la probabilidad máxima del tramo llega al 50 %. Coordenadas
   redondeadas a 2 decimales. Sin conexión usa la previsión guardada del mismo día y dice a qué hora se obtuvo.
 * **Outfit:** 500 combinaciones al azar puntuadas con las reglas del prototipo (abrigo necesario
-  1 + (25 − t) / 8, chaqueta obligatoria por debajo de 14 grados, plan, colores, doble vaquero, prendas
-  usadas en los últimos 4 días, Me gusta y No me gusta por prenda y por pareja) y se muestra la mejor no vista.
+  1 + (25 − t) / 8, plan, colores, doble vaquero, prendas usadas en los últimos 4 días, Me gusta y No me gusta
+  por prenda y por pareja) y se muestra la mejor no vista.
+* **Capas:** parte de arriba o vestido; encima, un jersey o sudadera; encima, una chaqueta o abrigo. Según la
+  mínima del día: por debajo de 14 grados, jersey y chaqueta (por debajo de 8, un abrigo de nivel Abrigada);
+  de 14 a 19, una sola capa; desde 20, ninguna (salvo chaqueta si llueve).
 * **Color:** recorte central reducido a 64 px, k medias (k = 4) en Lab con más peso en el centro, descarte
   de grupos parecidos al borde de la foto y que lo ocupan, nombre por cercanía CIEDE2000 a varias referencias
   por color. Los grupos con tono de piel pesan algo menos, para no confundir piel con prenda. Se proponen hasta 3

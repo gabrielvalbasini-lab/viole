@@ -18,6 +18,9 @@ export const SCORE_LIMIT = 4;
 export const PAIR_LIMIT = 3;
 export const REPEAT_DAYS = 4;
 export const TRIES = 500;
+// Cuánto suma cada capa al abrigo de la base.
+export const MID_WEIGHT = 0.35;
+export const COAT_WEIGHT = 0.45;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const pairKey = (a, b) => [a.id, b.id].sort().join('~');
@@ -53,14 +56,20 @@ export function scoreOutfit(items, base, coat, ctx) {
   let s = 0;
   const why = [];
 
-  // Abrigo
+  // Abrigo. Capas: la parte de arriba o el vestido, encima un jersey o sudadera y encima una chaqueta o abrigo.
+  const mid = items.find(i => i.cat === 'mid') || null;
   const need = warmthNeed(t);
   const bw = base.reduce((a, i) => a + i.warm, 0) / base.length;
-  const w = bw + (coat ? coat.warm * 0.8 : 0);
+  const w = bw + (mid ? mid.warm * MID_WEIGHT : 0) + (coat ? coat.warm * COAT_WEIGHT : 0);
   const diff = Math.abs(w - need);
   s -= diff * 2.2;
   if (diff <= 0.8) why.push(t < 14 ? `abriga para ${t}°` : t >= 24 ? `es fresco para ${t}°` : `va bien para ${t}°`);
   if (tc < 14 && !coat) s -= 3;
+  if (tc < 14 && !mid) s -= 2.5;
+  if (tc < 8 && coat && coat.warm < 3) s -= 2;
+  if (tc >= 14 && tc < 20 && mid && coat) s -= 2;
+  if (tc >= 14 && tc < 20 && !mid && !coat) s -= 1;
+  if (mid && tc >= 20) s -= 3;
   if (coat && tc >= 22 && !ctx.rain) s -= 4;
   if (ctx.rain && coat) { s += 1; why.push('lleva chaqueta por si llueve'); }
 
@@ -68,7 +77,8 @@ export function scoreOutfit(items, base, coat, ctx) {
   let mism = 0;
   for (const i of items) {
     if (i === coat) continue;
-    if (i.occ.includes(ctx.occ)) s += 1; else { mism++; s -= 2; }
+    // El jersey no suma por servir para el plan, para no ganar siempre a la chaqueta; sí resta si no sirve.
+    if (i.occ.includes(ctx.occ)) s += i === mid ? 0 : 1; else { mism++; s -= 2; }
   }
   if (!mism && OCC[ctx.occ]) why.push('sirve para ' + OCC[ctx.occ].toLowerCase());
 
@@ -121,7 +131,7 @@ export function candidates(all, ctx, tries = TRIES) {
   const err = missingMessage(all);
   if (err) return { err };
   const by = c => all.filter(i => i.cat === c);
-  const tops = by('top'), bots = by('bottom'), dr = by('dress'), co = by('coat'), sh = by('shoes');
+  const tops = by('top'), bots = by('bottom'), dr = by('dress'), mi = by('mid'), co = by('coat'), sh = by('shoes');
   const canSet = tops.length > 0 && bots.length > 0;
   const rnd = a => a[Math.floor(ctx.rng() * a.length)];
   const tc = ctx.tempMin ?? ctx.temp;
@@ -129,12 +139,17 @@ export function candidates(all, ctx, tries = TRIES) {
   for (let n = 0; n < tries; n++) {
     const useDress = dr.length && (!canSet || ctx.rng() < 0.3);
     const base = useDress ? [rnd(dr)] : [rnd(tops), rnd(bots)];
+    let mid = null;
+    if (mi.length) {
+      const p = tc < 14 ? 1 : tc < 20 ? 0.5 : 0;
+      if (ctx.rng() < p) mid = rnd(mi);
+    }
     let coat = null;
     if (co.length) {
       const p = tc < 14 ? 1 : tc < 19 ? 0.5 : (ctx.rain && tc < 24) ? 0.5 : 0;
       if (ctx.rng() < p) coat = rnd(co);
     }
-    const items = [...base, coat, rnd(sh)].filter(Boolean);
+    const items = [...base, mid, coat, rnd(sh)].filter(Boolean);
     const key = items.map(i => i.id).sort().join('|');
     if (map.has(key)) continue;
     const r = scoreOutfit(items, base, coat, ctx);
@@ -142,7 +157,10 @@ export function candidates(all, ctx, tries = TRIES) {
   }
   const list = [...map.values()].sort((a, b) => b.score - a.score);
   const notes = [];
-  if (tc < 14 && !co.length) notes.push('Hace frío y no tienes ningún abrigo guardado.');
+  if (tc < 14 && (!co.length || !mi.length)) {
+    const what = !co.length && !mi.length ? 'ningún abrigo ni jersey' : !co.length ? 'ningún abrigo' : 'ningún jersey ni sudadera';
+    notes.push(`Hace frío y no tienes ${what} guardado.`);
+  }
   return { list, notes };
 }
 

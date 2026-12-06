@@ -643,6 +643,9 @@ async function boot() {
     const st = await db.get('state');
     if (st) STATE_KEYS.forEach(k => { if (st[k] !== undefined) S[k] = st[k]; });
     S.items = await db.allItems();
+    // Antes el jersey y la sudadera de ejemplo eran partes de arriba.
+    const moved = S.items.filter(i => i.example && (i.id === 'e2' || i.id === 'e5') && i.cat === 'top');
+    if (moved.length) { moved.forEach(i => { i.cat = 'mid'; }); await db.putItems(moved); }
     if (!S.seeded) {
       const ex = sampleItems();
       await db.putItems(ex);

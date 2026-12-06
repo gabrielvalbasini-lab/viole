@@ -1,5 +1,7 @@
 # Viole
 
+Publicada en **https://gabrielvalbasini-lab.github.io/viole/**
+
 Qué me pongo hoy. Web app instalable (PWA) para elegir cada día qué ponerse con la ropa del propio armario.
 Sin backend, sin cuentas, sin claves y sin IA: todo funciona en el móvil con código propio y
 la API gratuita de Open Meteo.

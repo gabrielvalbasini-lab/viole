@@ -107,7 +107,18 @@ function tile(i, attrs = '', compact = false) {
 function renderDate() {
   const t = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
   $('#today').textContent = t.charAt(0).toUpperCase() + t.slice(1);
+  fitDate();
 }
+// La fecha va en una sola línea: si no cabe (por ejemplo, miércoles de septiembre o letra grande), se reduce.
+function fitDate() {
+  const el = $('#today');
+  el.style.fontSize = '';
+  if (el.scrollWidth > el.clientWidth + 1) {
+    const px = parseFloat(getComputedStyle(el).fontSize);
+    el.style.fontSize = Math.floor(px * (el.clientWidth / el.scrollWidth) * 10) / 10 + 'px';
+  }
+}
+addEventListener('resize', fitDate);
 
 /* ---------- barra compacta: aparece cuando el título grande sale de la pantalla ---------- */
 if ('IntersectionObserver' in window) {
@@ -147,7 +158,35 @@ function updateWxPanel() {
   $('#wxLine').setAttribute('aria-expanded', open);
 }
 
+// Icono del tiempo arriba a la derecha. Con la temperatura puesta a mano solo se sabe si llueve.
+const CLOUD_UP = 'M7 14h10a3.6 3.6 0 0 0 .5-7.2A5 5 0 0 0 7.6 6 3.8 3.8 0 0 0 7 14z';
+const SKY = {
+  sun: ['Sol', '<circle class="fill" cx="12" cy="12" r="4.3"/><path d="M12 2.8v2.1M12 19.1v2.1M2.8 12h2.1M19.1 12h2.1M5.5 5.5l1.5 1.5M17 17l1.5 1.5M5.5 18.5L7 17M17 7l1.5-1.5"/>'],
+  cloud: ['Nublado', '<path d="M7 18.5h10a4 4 0 0 0 .6-7.96A5.6 5.6 0 0 0 7.2 9.6a4.45 4.45 0 0 0-.2 8.9z"/>'],
+  rain: ['Lluvia', `<path d="${CLOUD_UP}"/><path d="M8.5 17l-1 2.6M12.5 17l-1 2.6M16.5 17l-1 2.6"/>`],
+  storm: ['Tormenta', `<path d="${CLOUD_UP}"/><path class="fill" d="M13.2 12.2 8.6 18.2h3.4l-1.3 4.6 5.2-6.6h-3.4l1.8-4z"/>`],
+  snow: ['Nieve', '<path d="M12 3.5v17M4.6 7.75l14.8 8.5M4.6 16.25l14.8-8.5M10 5l2 1.6L14 5M10 19l2-1.6 2 1.6"/>'],
+  fog: ['Niebla', '<path d="M4 8h12M6 12h14M4 16h14M8 20h8"/>'],
+  wind: ['Viento', '<path d="M3 9h10.5a2.5 2.5 0 1 0-2.5-2.5M3 13h15a2.5 2.5 0 1 1-2.5 2.5M3 17h7"/>'],
+};
+function renderSky() {
+  const k = W.mode === 'auto' ? W.sky : S.manualRain ? 'rain' : null;
+  const b = $('#skyBtn');
+  b.hidden = !SKY[k];
+  if (!SKY[k]) return;
+  if (b.dataset.sky !== k) b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${SKY[k][1]}</svg>`;
+  b.dataset.sky = k;
+  b.setAttribute('aria-label', `Tiempo de hoy: ${SKY[k][0].toLowerCase()}. Abrir el tiempo`);
+}
+$('#skyBtn').onclick = () => {
+  showTab('today');
+  wxOpen = true;
+  updateWxPanel();
+  $('#weatherCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+};
+
 function renderWeather() {
+  renderSky();
   const w = weatherCtx();
   $('#tempVal').textContent = w.temp + '°';
   let d = tempWord(w.temp);
@@ -295,6 +334,7 @@ function applyForecast(f) {
   W.temp = f.summary.temp;
   W.tempMin = f.summary.tempMin;
   W.rain = f.summary.rain;
+  W.sky = f.summary.sky || null; // las previsiones guardadas antes no lo traen
 }
 
 function renderWeatherBtns() {

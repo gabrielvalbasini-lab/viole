@@ -48,6 +48,17 @@ test('al abrir: tiempo automático y un outfit explicado', async ({ page }) => {
   await page.click('#wxClose');
   await expect(page.locator('#weatherCard')).toBeHidden();
   await expect(page.locator('#why')).toHaveText(/^[A-ZÁÉÍÓÚ].*\.$/);
+  // Icono del tiempo arriba: hoy llueve por la tarde. Al tocarlo se abre el tiempo.
+  await expect(page.locator('#skyBtn')).toHaveAttribute('data-sky', 'rain');
+  await expect(page.locator('#skyBtn')).toHaveAttribute('aria-label', /lluvia/);
+  await page.click('#skyBtn');
+  await expect(page.locator('#weatherCard')).toBeVisible();
+  // La fecha cabe en una línea, también un miércoles de septiembre.
+  const fits = () => page.locator('#today').evaluate(e => e.scrollWidth <= e.clientWidth + 1 && e.getBoundingClientRect().height < 40);
+  expect(await fits()).toBe(true);
+  await page.locator('#today').evaluate(e => { e.textContent = 'Miércoles, 30 de septiembre'; });
+  await page.evaluate(() => dispatchEvent(new Event('resize')));
+  expect(await fits()).toBe(true);
   await noHorizontalScroll(page);
 });
 

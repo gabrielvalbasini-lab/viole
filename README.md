@@ -42,7 +42,9 @@ lila claro #C2A8EC para lo que antes era violeta. Todo el texto cumple al menos 
 
 Letra del sistema (SF Pro en iPhone, la fuente por defecto en otros móviles), con la escala de texto de iOS en rem
 para que crezca si se elige un tamaño de texto mayor en Ajustes. No se incluye ningún archivo de fuente. Cabecera
-como un título grande de iOS: el logo con "iole" y debajo la fecha en gris; al bajar aparece una barra compacta
+como un título grande de iOS: el logo con "iole", a la derecha un icono del tiempo de hoy (sol, nubes, lluvia,
+tormenta, nieve, niebla o viento, según los códigos del tiempo y el viento de Open Meteo de 8:00 a 22:00; al
+tocarlo se abre el tiempo) y debajo la fecha en gris, en una sola línea (se reduce si no cabe); al bajar aparece una barra compacta
 translúcida con el nombre. Barra de pestañas flotante de cristal, chips y botones en cápsula, interruptores y
 control segmentado con forma de iOS. No se usa ningún logotipo ni recurso de Apple.
 

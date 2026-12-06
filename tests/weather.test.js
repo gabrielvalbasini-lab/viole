@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { forecastURL, summarize, placeDate, cacheUsable, round2, geocodeURL } from '../app/js/weather.js';
+import { forecastURL, summarize, placeDate, cacheUsable, round2, geocodeURL, skyOf } from '../app/js/weather.js';
 
 test('las coordenadas se redondean a 2 decimales antes de enviarse', () => {
   const u = new URL(forecastURL(40.416775, -3.703790));
   assert.equal(u.searchParams.get('latitude'), '40.42');
   assert.equal(u.searchParams.get('longitude'), '-3.70');
-  assert.equal(u.searchParams.get('hourly'), 'apparent_temperature,precipitation_probability');
+  assert.equal(u.searchParams.get('hourly'), 'apparent_temperature,precipitation_probability,weather_code,wind_speed_10m');
   assert.equal(u.searchParams.get('timezone'), 'auto');
   assert.ok(!u.search.includes('40.4167'));
   assert.equal(round2(1.005), 1);
@@ -64,4 +64,25 @@ test('la previsión guardada solo sirve el mismo día', () => {
   assert.equal(cacheUsable(cache, NOW + 3600e3), true);
   assert.equal(cacheUsable(cache, NOW + 24 * 3600e3), false);
   assert.equal(cacheUsable(null, NOW), false);
+});
+
+test('icono del cielo: gana lo más llamativo del día', () => {
+  const all = c => Array(15).fill(c);
+  assert.equal(skyOf(all(0), all(5)), 'sun');
+  assert.equal(skyOf(all(1), all(5)), 'sun');
+  assert.equal(skyOf([...all(3).slice(0, 8), ...all(0).slice(0, 7)], all(5)), 'cloud');
+  assert.equal(skyOf([...all(3).slice(0, 5), ...all(0).slice(0, 10)], all(5)), 'sun');
+  assert.equal(skyOf(all(0), [...all(10), 40]), 'wind');
+  assert.equal(skyOf([45, 45, 45, ...all(0)], all(5)), 'fog');
+  assert.equal(skyOf([61, 63, ...all(3)], all(5)), 'rain');
+  assert.equal(skyOf(all(3), all(5), true), 'rain', 'la lluvia probable del motor también cuenta');
+  assert.equal(skyOf([71, 73, 61, 61], all(5), true), 'snow');
+  assert.equal(skyOf([95, 71, 73, 61], all(5), true), 'storm');
+  assert.equal(skyOf([], []), 'sun');
+});
+
+test('el resumen trae el cielo', () => {
+  const j = fake();
+  j.hourly.weather_code = j.hourly.time.map(() => 3);
+  assert.equal(summarize(j, NOW).sky, 'cloud');
 });

@@ -45,7 +45,13 @@ button,input{font-family:inherit}
 .mh-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .masthead h1{margin:0;font-weight:800;font-size:2rem;line-height:1.2;letter-spacing:-.025em;color:var(--ink);display:flex;align-items:flex-end}
 .masthead h1 svg{width:.96em;height:1em;margin:0 -.05em .04em -.03em;color:var(--primary);flex:none}
-.mh-date{margin:0;font-weight:700;font-size:2rem;line-height:1.2;letter-spacing:-.025em;color:var(--muted)}
+.sky{flex:none;width:44px;height:44px;margin:-4px -6px -4px 0;border:0;background:none;padding:4px;color:var(--primary);cursor:pointer;display:grid;place-items:center}
+.sky svg{width:36px;height:36px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sky .fill{fill:currentColor}
+.sky[data-sky="sun"],.sky[data-sky="storm"] .fill{color:var(--accent)}
+.sky[data-sky="storm"] .fill{stroke:none}
+.sky[data-sky="sun"] .fill{fill:var(--accent);fill-opacity:.35}
+.mh-date{margin:0;font-weight:700;font-size:1.5rem;line-height:1.25;letter-spacing:-.02em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .icon-btn{border:0;background:var(--tint);color:var(--primary);width:36px;height:36px;border-radius:50%;display:grid;place-items:center;cursor:pointer;flex:none}
 .icon-btn svg{width:20px;height:20px}
 
@@ -224,11 +230,11 @@ input[type=range]{width:100%;accent-color:var(--primary);margin:4px 0 0}
 #splash.travel .sp-word{transition:transform .75s cubic-bezier(.5,0,.15,1)}
 /* La página espera debajo de la animación y luego aparece por partes. */
 html.intro .masthead h1,html.intro-title .masthead h1{visibility:hidden}
-html.intro :is(.mh-date,.view>*){opacity:0;transform:translateY(14px)}
+html.intro :is(.mh-date,.sky,.view>*){opacity:0;transform:translateY(14px)}
 html.intro .tabs{opacity:0;transform:translateY(40px)}
-html.reveal :is(.mh-date,.view>*,.tabs){transition:opacity .45s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
+html.reveal :is(.mh-date,.sky,.view>*,.tabs){transition:opacity .45s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
 /* Por si el script falla: a los 9 segundos se ve todo igualmente. */
-html.intro :is(.masthead h1,.mh-date,.view>*,.tabs){animation:introSafety 0s 9s forwards}
+html.intro :is(.masthead h1,.mh-date,.sky,.view>*,.tabs){animation:introSafety 0s 9s forwards}
 @keyframes introSafety{to{opacity:1;transform:none;visibility:visible}}
 @keyframes spSafety{to{opacity:0;visibility:hidden}}
 .sp-word{display:flex;align-items:flex-end;font-weight:800;font-size:clamp(64px,22vw,96px);line-height:1.2;letter-spacing:-.025em;color:var(--ink);margin-bottom:8vh}

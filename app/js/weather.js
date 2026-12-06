@@ -12,7 +12,7 @@ export function forecastURL(lat, lon) {
   const p = new URLSearchParams({
     latitude: round2(lat).toFixed(2),
     longitude: round2(lon).toFixed(2),
-    hourly: 'apparent_temperature,precipitation_probability',
+    hourly: 'apparent_temperature,precipitation_probability,weather_code,wind_speed_10m',
     timezone: 'auto',
     forecast_days: '2',
   });
@@ -37,7 +37,7 @@ export function summarize(json, now = Date.now()) {
   const h = json && json.hourly;
   if (!h || !Array.isArray(h.time)) return null;
   const date = placeDate(now, json.utc_offset_seconds || 0);
-  const temps = [], probs = [];
+  const temps = [], probs = [], codes = [], winds = [];
   h.time.forEach((t, i) => {
     if (t.slice(0, 10) !== date) return;
     const hour = +t.slice(11, 13);
@@ -46,18 +46,43 @@ export function summarize(json, now = Date.now()) {
     if (typeof at === 'number') temps.push(at);
     const pp = h.precipitation_probability && h.precipitation_probability[i];
     if (typeof pp === 'number') probs.push(pp);
+    const wc = h.weather_code && h.weather_code[i];
+    if (typeof wc === 'number') codes.push(wc);
+    const ws = h.wind_speed_10m && h.wind_speed_10m[i];
+    if (typeof ws === 'number') winds.push(ws);
   });
   if (!temps.length) return null;
   const mean = temps.reduce((a, b) => a + b, 0) / temps.length;
   const rainProb = probs.length ? Math.max(...probs) : 0;
+  const rain = rainProb >= RAIN_PROB;
   return {
     temp: Math.round(mean),
     tempMin: Math.round(Math.min(...temps)),
-    rain: rainProb >= RAIN_PROB,
+    rain,
     rainProb,
+    sky: skyOf(codes, winds, rain),
     hours: temps.length,
     date,
   };
+}
+
+/*
+ * Cómo está el cielo de 8:00 a 22:00, para el icono de arriba: storm, snow, rain, fog, wind, cloud o sun.
+ * Gana lo más llamativo: una tormenta en alguna hora, nieve o lluvia en al menos 2 horas (o la lluvia probable
+ * que ya usa el motor), niebla en al menos 3, viento de 35 km/h o más, nubes en la mitad de las horas o más.
+ * Códigos WMO de Open Meteo: 0 y 1 despejado, 2 y 3 nubes, 45 y 48 niebla, 51 a 67 y 80 a 82 lluvia,
+ * 71 a 77, 85 y 86 nieve, 95 a 99 tormenta.
+ */
+export const WIND_KMH = 35;
+export function skyOf(codes = [], winds = [], rain = false) {
+  const n = f => codes.filter(f).length;
+  if (n(c => c >= 95)) return 'storm';
+  if (n(c => (c >= 71 && c <= 77) || c === 85 || c === 86) >= 2) return 'snow';
+  if (rain || n(c => (c >= 51 && c <= 67) || (c >= 80 && c <= 82)) >= 2) return 'rain';
+  if (n(c => c === 45 || c === 48) >= 3) return 'fog';
+  if (winds.length && Math.max(...winds) >= WIND_KMH) return 'wind';
+  if (codes.length && n(c => c === 2 || c === 3) * 2 >= codes.length) return 'cloud';
+  return 'sun';
 }
 
 // Una previsión guardada solo vale para el mismo día.

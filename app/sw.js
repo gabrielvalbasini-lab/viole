@@ -1,5 +1,5 @@
 // Service worker: guarda la app para abrirla sin conexión. El tiempo siempre se pide a la red.
-const VERSION = 'qmp-v1';
+const VERSION = 'viole-v2';
 const SHELL = [
   './',
   'index.html',
@@ -19,11 +19,17 @@ const SHELL = [
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
   'icons/apple-touch-icon.png',
-  'fonts/bricolage-grotesque-latin-600-normal.woff2',
-  'fonts/bricolage-grotesque-latin-700-normal.woff2',
-  'fonts/dm-sans-latin-400-normal.woff2',
-  'fonts/dm-sans-latin-500-normal.woff2',
-  'fonts/dm-sans-latin-700-normal.woff2',
+  'fonts/unifrakturmaguntia-latin-400-normal.woff2',
+  'fonts/libre-caslon-text-latin-400-normal.woff2',
+  'fonts/libre-caslon-text-latin-400-italic.woff2',
+  'fonts/libre-caslon-text-latin-700-normal.woff2',
+  'fonts/source-serif-4-latin-400-normal.woff2',
+  'fonts/source-serif-4-latin-400-italic.woff2',
+  'fonts/source-serif-4-latin-600-normal.woff2',
+  'fonts/libre-franklin-latin-400-normal.woff2',
+  'fonts/libre-franklin-latin-500-normal.woff2',
+  'fonts/libre-franklin-latin-600-normal.woff2',
+  'fonts/libre-franklin-latin-700-normal.woff2',
 ];
 
 self.addEventListener('install', e => {

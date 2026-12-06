@@ -145,7 +145,7 @@ test('copia de seguridad: guardar y recuperar', async ({ page, browser }, info) 
   await page.click('#fSave');
   await expect(page.locator('#closetTitle')).toHaveText('Prendas (17)');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#exportBtn')]);
-  expect(dl.suggestedFilename()).toMatch(/^que-me-pongo-\d{4}-\d\d-\d\d\.json$/);
+  expect(dl.suggestedFilename()).toMatch(/^viole-\d{4}-\d\d-\d\d\.json$/);
   const file = info.outputPath('copia.json');
   await dl.saveAs(file);
 
@@ -171,9 +171,9 @@ test('modo oscuro y pantalla de inicio sin errores', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#why')).toBeVisible();
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bg).toBe('rgb(16, 17, 26)');
+  expect(bg).toBe('rgb(31, 25, 22)');
   await page.click('#themeBtn');
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(238, 240, 247)');
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(253, 251, 247)');
   expect(errors).toEqual([]);
 });
 
@@ -188,7 +188,7 @@ test.describe('service worker', () => {
   await expect(page.locator('#why')).toBeVisible();
   await context.setOffline(true);
   await page.reload();
-  await expect(page.locator('h1')).toHaveText('Qué me pongo');
+  await expect(page.locator('h1')).toHaveAttribute('aria-label', 'Viole');
   await expect(page.locator('#outfitCard .tile').first()).toBeVisible();
   await context.setOffline(false);
   });

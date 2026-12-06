@@ -17,7 +17,7 @@ test('ida y vuelta conserva prendas, fotos y aprendizaje', () => {
 
 test('rechaza archivos que no son copias', () => {
   assert.throws(() => parseBackup('hola'), /no es una copia válida/);
-  assert.throws(() => parseBackup('{"app":"otra","items":[]}'), /no es una copia de Qué me pongo/);
+  assert.throws(() => parseBackup('{"app":"otra","items":[]}'), /no es una copia de Viole/);
   assert.throws(() => parseBackup('{"app":"quemepongo","version":99,"items":[]}'), /versión más nueva/);
 });
 
@@ -49,5 +49,5 @@ test('limpia datos raros y salta prendas inservibles', () => {
 });
 
 test('nombre de archivo con la fecha', () => {
-  assert.match(backupFileName(new Date(2026, 11, 6, 12)), /^que-me-pongo-2026-12-06\.json$/);
+  assert.match(backupFileName(new Date(2026, 11, 6, 12)), /^viole-2026-12-06\.json$/);
 });

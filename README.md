@@ -1,6 +1,6 @@
-# Qué me pongo
+# Viole
 
-Web app instalable (PWA) para elegir cada día qué ponerse con la ropa del propio armario.
+Qué me pongo hoy. Web app instalable (PWA) para elegir cada día qué ponerse con la ropa del propio armario.
 Sin backend, sin cuentas, sin claves y sin IA: todo funciona en el móvil con código propio y
 la API gratuita de Open Meteo.
 
@@ -17,11 +17,21 @@ app/                 la web que se publica (HTML, CSS, JS, iconos, fuentes, serv
   js/db.js           IndexedDB (prendas y fotos, estado, última previsión)
   js/image.js        redimensionado a 800 px y miniatura de 240 px
   js/app.js          interfaz
+  icons/mark.js      dibujo del logo (percha del revés en forma de V); npm run icons regenera los PNG
 tests/               pruebas unitarias (node --test)
 e2e/                 pruebas de interfaz con Playwright en Pixel 7 (Chromium) e iPhone 14 (WebKit)
 test-photos/         fotos reales para medir la detección de color (ver LEEME.md)
 reference/           prototipo original
 ```
+
+## Diseño
+
+Paleta Desert Dune: lienzo Warm Alabaster #FDFBF7, tarjetas Sunbleached Parchment #F4EEDC, texto
+Espresso Earth #2B211E, botones y logo Canyon Clay #A8583B, chips elegidos Desert Sand #D4A373 y
+éxito Pine Needle #4A7C59. Los enlaces sobre pergamino usan #8F4A31, porque el arcilla original se queda
+en 4,39:1 de contraste. Estilo de diario con fuentes libres: cabecera en letra gótica (UnifrakturMaguntia),
+titulares en Libre Caslon, texto en Source Serif 4 y etiquetas en Libre Franklin. No se usan las fuentes
+ni el logotipo de ningún periódico real, que tienen licencia propia.
 
 ## Comandos
 

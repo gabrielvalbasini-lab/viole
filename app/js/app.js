@@ -83,7 +83,13 @@ function colorLabel(i) {
   return i.colors.join(', ') || 'sin color';
 }
 function tile(i, attrs = '') {
-  return `<button type="button" class="tile" ${attrs}>${art(i)}${i.example ? '<span class="tag">Ejemplo</span>' : ''}<span class="cap"><small>${esc(SHORT[i.cat])} · ${esc(colorLabel(i))}</small>${esc(i.name)}</span></button>`;
+  return `<button type="button" class="tile" ${attrs}><span class="pic">${art(i)}${i.example ? '<span class="tag">Ejemplo</span>' : ''}</span><span class="cap"><small>${esc(SHORT[i.cat])} · ${esc(colorLabel(i))}</small>${esc(i.name)}</span></button>`;
+}
+
+/* ---------- fecha de la cabecera ---------- */
+function renderDate() {
+  const t = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  $('#today').textContent = t.charAt(0).toUpperCase() + t.slice(1);
 }
 
 /* ---------- tema ---------- */
@@ -649,6 +655,7 @@ async function boot() {
     S.items = sampleItems();
   }
   applyTheme();
+  renderDate();
   askPersist();
   renderOcc();
   await loadCachedWeather();

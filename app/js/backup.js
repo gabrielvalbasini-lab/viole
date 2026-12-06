@@ -23,7 +23,7 @@ export function buildBackup(items, state, now = new Date()) {
 
 export function backupFileName(now = new Date()) {
   const d = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  return `que-me-pongo-${d}.json`;
+  return `viole-${d}.json`;
 }
 
 const isDataImage = v => typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(v);
@@ -42,7 +42,7 @@ const numMap = (o, lim) => {
 export function parseBackup(text) {
   let data;
   try { data = typeof text === 'string' ? JSON.parse(text) : text; } catch (e) { throw new Error('El archivo no es una copia válida.'); }
-  if (!data || data.app !== BACKUP_APP || !Array.isArray(data.items)) throw new Error('El archivo no es una copia de Qué me pongo.');
+  if (!data || data.app !== BACKUP_APP || !Array.isArray(data.items)) throw new Error('El archivo no es una copia de Viole.');
   if (data.version > BACKUP_VERSION) throw new Error('La copia es de una versión más nueva de la app. Actualiza la app y vuelve a probar.');
   const items = [];
   let skipped = 0;

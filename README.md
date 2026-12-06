@@ -48,8 +48,9 @@ El logo es una percha de alambre grueso del revés: los hombros forman la V y el
 `app/icons/mark.js` (las otras propuestas están en `reference/propuestas-logo.html`).
 
 Animación de entrada (`app/js/splash.js`): la percha aparece colgada de una barra y se balancea, se da la vuelta
-hasta quedar como la V mientras la barra desaparece y, tras una pausa, salen las letras "iole". Dura unos 4
-segundos, se salta tocando la pantalla, solo se ve una vez cada vez que se abre la app y no aparece si el móvil
+hasta quedar como la V mientras la barra desaparece y, tras una pausa, salen las letras "iole". Luego el nombre
+viaja del centro a su sitio en la cabecera mientras aparecen por partes la fecha, el contenido y la barra de
+pestañas. Dura unos 5 segundos, se salta tocando la pantalla, solo se ve una vez cada vez que se abre la app y no aparece si el móvil
 tiene activado reducir movimiento.
 
 Pantalla Hoy: los planes en una fila que se desliza, el outfit en fichas del mismo tamaño, tres por fila; el tiempo

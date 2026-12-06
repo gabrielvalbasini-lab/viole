@@ -1,10 +1,13 @@
 // Animación de entrada. La percha cuelga de una barra y se balancea, se da la vuelta hasta quedar como
 // la V del logo mientras la barra desaparece y, tras una pausa, aparecen las letras "iole".
+// Después el nombre viaja del centro a su sitio en la cabecera mientras aparece el resto de la pantalla.
 // Tocar la pantalla la salta. El HTML la quita antes si ya se vio en esta sesión o si se pide reducir movimiento.
 const sp = document.getElementById('splash');
 if (sp) run();
 
 function run() {
+  const root = document.documentElement;
+  root.classList.add('intro'); // la página espera escondida debajo (ver app.css)
   try { sessionStorage.setItem('viole-splash', '1'); } catch (e) { /* sin almacenamiento: se verá siempre */ }
   const g = sp.querySelector('.sp-hanger');
   const rod = sp.querySelector('.sp-rod');
@@ -46,14 +49,48 @@ function run() {
     mark.style.transform = '';
     letters.classList.add('on');
   });
-  at(T.swing + T.flip + T.pause + T.letters + T.hold, finish);
-  sp.addEventListener('click', finish);
+  at(T.swing + T.flip + T.pause + T.letters + T.hold, () => finish(true));
+  sp.addEventListener('click', () => finish(false));
+  timers.push(setTimeout(() => finish(false), 7000)); // por si algo falla, nunca se queda tapada
 
-  function finish() {
+  // travel: el nombre vuela a la cabecera. Si se toca antes, solo se funde.
+  function finish(travel) {
     if (done) return;
     done = true;
     timers.forEach(clearTimeout);
-    sp.classList.add('out');
-    setTimeout(() => sp.remove(), 500);
+    const word = sp.querySelector('.sp-word');
+    const h1 = document.querySelector('.masthead h1');
+    if (travel && h1) {
+      // Lleva la palabra de la animación justo encima del título de la página.
+      const a = word.getBoundingClientRect();
+      const b = h1.getBoundingClientRect();
+      const k = b.width / a.width;
+      word.style.transformOrigin = '0 0';
+      word.style.transform = `translate(${b.left - a.left}px, ${b.top - a.top}px) scale(${k})`;
+      sp.classList.add('travel');
+      reveal(450); // el resto sale cuando el nombre ya casi ha llegado
+      setTimeout(() => { root.classList.remove('intro-title'); sp.remove(); }, MOVE + 30);
+    } else {
+      sp.classList.add('out');
+      reveal(0);
+      root.classList.remove('intro-title');
+      setTimeout(() => sp.remove(), 500);
+    }
+  }
+
+  // Aparece el resto de la pantalla, cada parte un poco después de la anterior.
+  function reveal(start) {
+    const view = document.querySelector('.view:not([hidden])');
+    const parts = [document.querySelector('.mh-date'), document.getElementById('themeBtn'),
+      ...(view ? view.children : []), document.querySelector('.tabs')].filter(Boolean);
+    parts.forEach((el, i) => { el.style.transitionDelay = `${start + Math.min(i, 6) * 70}ms`; });
+    root.classList.add('intro-title');
+    root.classList.replace('intro', 'reveal');
+    setTimeout(() => {
+      root.classList.remove('reveal');
+      parts.forEach(el => { el.style.transitionDelay = ''; });
+    }, start + 6 * 70 + 700);
   }
 }
+
+const MOVE = 750; // igual que la transición de .travel .sp-word en app.css

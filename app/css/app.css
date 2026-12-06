@@ -216,6 +216,17 @@ input[type=range]{width:100%;accent-color:var(--primary);margin:4px 0 0}
 /* Animación de entrada: percha colgada que se da la vuelta y se convierte en la V */
 #splash{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;transition:opacity .45s ease;animation:spSafety 0s 7s forwards}
 #splash.out{opacity:0;pointer-events:none}
+/* Al final, el fondo se va y el nombre vuela a la cabecera (splash.js). */
+#splash.travel{background:transparent;pointer-events:none;transition:background-color .5s ease .15s}
+#splash.travel .sp-word{transition:transform .75s cubic-bezier(.5,0,.15,1)}
+/* La página espera debajo de la animación y luego aparece por partes. */
+html.intro .masthead h1,html.intro-title .masthead h1{visibility:hidden}
+html.intro :is(.mh-date,#themeBtn,.view>*){opacity:0;transform:translateY(14px)}
+html.intro .tabs{opacity:0;transform:translateY(40px)}
+html.reveal :is(.mh-date,#themeBtn,.view>*,.tabs){transition:opacity .45s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
+/* Por si el script falla: a los 9 segundos se ve todo igualmente. */
+html.intro :is(.masthead h1,.mh-date,#themeBtn,.view>*,.tabs){animation:introSafety 0s 9s forwards}
+@keyframes introSafety{to{opacity:1;transform:none;visibility:visible}}
 @keyframes spSafety{to{opacity:0;visibility:hidden}}
 .sp-word{display:flex;align-items:flex-end;font-weight:800;font-size:clamp(64px,22vw,96px);line-height:1.2;letter-spacing:-.025em;color:var(--ink);margin-bottom:8vh}
 .sp-mark{width:.96em;height:1em;margin:0 -.05em .04em -.03em;color:var(--primary);overflow:visible;flex:none;transition:transform .55s cubic-bezier(.3,.7,.2,1)}

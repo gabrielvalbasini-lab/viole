@@ -282,7 +282,11 @@ test.describe('animación de entrada', () => {
     await expect(page.locator('#splash .sp-hanger')).toBeVisible();
     await expect(page.locator('#splash .sp-rod')).not.toHaveClass(/gone/);
     await expect(page.locator('#splash .sp-letters')).toHaveClass(/on/, { timeout: 4000 });
-    await expect(page.locator('#splash')).toHaveCount(0, { timeout: 4000 });
+    await expect(page.locator('#splash.travel')).toHaveCount(1, { timeout: 4000 });
+    await expect(page.locator('#splash')).toHaveCount(0, { timeout: 2000 });
+    await expect(page.locator('html')).not.toHaveClass(/intro|reveal/, { timeout: 2000 });
+    await expect(page.locator('.masthead h1')).toBeVisible();
+    await expect(page.locator('nav.tabs')).toHaveCSS('opacity', '1');
     await page.reload();
     await expect(page.locator('#splash')).toHaveCount(0);
   });
@@ -291,6 +295,8 @@ test.describe('animación de entrada', () => {
     await page.goto('/');
     await page.click('#splash');
     await expect(page.locator('#splash')).toHaveCount(0, { timeout: 1500 });
+    await expect(page.locator('.masthead h1')).toBeVisible();
+    await expect(page.locator('nav.tabs')).toHaveCSS('opacity', '1', { timeout: 2000 });
     await expect(page.locator('#why')).toBeVisible();
   });
 });

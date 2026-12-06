@@ -121,6 +121,30 @@ test('alta de varias fotos seguidas con color detectado y tomado de la foto', as
   await expect(page.locator('#closetTitle')).toHaveText('Prendas (18)');
 });
 
+test('editar una prenda: cambiar su foto y quitarla', async ({ page }) => {
+  await mockWeather(page);
+  await page.goto('/');
+  await page.click('#tabCloset');
+  await page.click('#grid [aria-label="Editar Camiseta blanca"]');
+  await expect(page.locator('#photoWrap')).toBeHidden();
+  await expect(page.locator('#fPhotoPickLbl')).toHaveText('Elegir foto');
+  await expect(page.locator('#fPhotoDel')).toBeHidden();
+  await page.setInputFiles('#fPhotoPick', 'e2e/fixtures/prenda-roja.png');
+  await expect(page.locator('#photoWrap')).toBeVisible();
+  await expect(page.locator('#fPhotoPickLbl')).toHaveText('Cambiar foto');
+  // Los colores que ya tenía se quedan; los de la foto salen como propuesta.
+  await expect(page.locator('#colorLbl')).toHaveText('Color: blanco');
+  await expect(page.locator('#fSugg')).toContainText('rojo');
+  await page.click('#fSave');
+  await expect(page.locator('#grid [aria-label="Editar Camiseta blanca"] img')).toHaveCount(1);
+  await page.click('#grid [aria-label="Editar Camiseta blanca"]');
+  await expect(page.locator('#photoWrap')).toBeVisible();
+  await page.click('#fPhotoDel');
+  await expect(page.locator('#photoWrap')).toBeHidden();
+  await page.click('#fSave');
+  await expect(page.locator('#grid [aria-label="Editar Camiseta blanca"] img')).toHaveCount(0);
+});
+
 test('editar, borrar, quitar ejemplos y avisar de lo que falta', async ({ page }) => {
   await mockWeather(page);
   await page.goto('/');
@@ -364,7 +388,8 @@ function hourlyRange(start, end, temp, extra = {}) {
       pr.push(0);
     }
   }
-  return { utc_offset_seconds: 3600, hourly: { time, apparent_temperature: at, precipitation_probability: pp, precipitation: pr } };
+  const weather_code = pp.map(p => (p ? 61 : 0));
+  return { utc_offset_seconds: 3600, hourly: { time, apparent_temperature: at, precipitation_probability: pp, precipitation: pr, weather_code } };
 }
 async function mockTrip(page) {
   const calls = { forecast: 0, archive: 0 };
@@ -419,6 +444,8 @@ test('viaje: un outfit por día con el tiempo de allí, maleta y otra propuesta'
   await expect(days).toHaveCount(2);
   await expect(days.nth(0).locator('.day-wx')).toHaveText('26°');
   await expect(days.nth(1).locator('.day-wx')).toHaveText('7°, lluvia');
+  await expect(days.nth(0).locator('.day-sky')).toHaveAttribute('aria-label', 'Sol');
+  await expect(days.nth(1).locator('.day-sky')).toHaveAttribute('aria-label', 'Lluvia');
   await expect(days.nth(0).locator('.tile[data-cat="coat"]')).toHaveCount(0);
   await expect(days.nth(1).locator('.tile[data-cat="coat"]')).toHaveCount(1);
   const n = await page.locator('#tripBag .bag-row').count();

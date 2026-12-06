@@ -93,6 +93,7 @@ button:focus-visible,input:focus-visible,a:focus-visible,label.btn:focus-within{
 .btn.primary{background:var(--primary);color:var(--primary-ink);font-size:1rem}
 .btn.bad{background:var(--bad-tint);color:var(--bad)}
 .btn.small{padding:8px 14px;font-size:.882rem;min-height:36px}
+.photo-acts{gap:8px;flex-wrap:wrap}
 .btn.link{background:none;color:var(--primary);padding:4px 0;min-height:0;font-weight:500;font-size:1rem;align-self:flex-start}
 .btn:disabled{opacity:.5}
 .btn.primary[aria-pressed="true"]{background:var(--tint);color:var(--primary)}
@@ -269,7 +270,12 @@ html.intro :is(.masthead h1,.mh-date,.sky,.view>*,.tabs){animation:introSafety 0
 .bag-row input:checked~.check svg{opacity:1}
 .bag-row input:checked~.nm{color:var(--muted)}
 .bag-row input:focus-visible~.check{outline:2px solid var(--primary);outline-offset:2px}
-.day-wx{font-size:.824rem;color:var(--muted);text-align:right}
+.day-wx{font-size:.824rem;color:var(--muted);text-align:right;display:flex;align-items:center;gap:6px}
+.day-sky{flex:none;width:26px;height:26px;fill:none;stroke:var(--primary);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.day-sky .fill{fill:var(--primary)}
+.day-sky[data-sky="sun"]{stroke:var(--accent)}
+.day-sky[data-sky="sun"] .fill{fill:var(--accent);fill-opacity:.35}
+.day-sky[data-sky="storm"] .fill{fill:var(--accent);stroke:none}
 .day .tile{cursor:default}
 .day-foot{display:flex;align-items:center;gap:12px}
 .day-foot .note{flex:1}

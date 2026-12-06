@@ -872,6 +872,9 @@ function renderForm() {
   const hasPhoto = !!draft.canvas;
   $('#photoWrap').hidden = !hasPhoto;
   $('#photoHint').hidden = !hasPhoto;
+  $('#fPhotoCamLbl').textContent = hasPhoto ? 'Otra foto' : 'Hacer foto';
+  $('#fPhotoPickLbl').textContent = hasPhoto ? 'Cambiar foto' : 'Elegir foto';
+  $('#fPhotoDel').hidden = !hasPhoto;
   if (hasPhoto) {
     const c = $('#photoCanvas');
     c.width = draft.canvas.width;
@@ -940,6 +943,31 @@ async function openEdit(it) {
 
 $('#fileCamera').onchange = e => { startQueue(e.target.files); e.target.value = ''; };
 $('#fileGallery').onchange = e => { startQueue(e.target.files); e.target.value = ''; };
+
+// Cambiar la foto de la prenda que se está editando. Los colores elegidos se quedan;
+// solo se proponen de nuevo si la prenda no tenía ninguno.
+async function replacePhoto(e) {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!f || !draft) return;
+  try {
+    const r = await processPhoto(f);
+    Object.assign(draft, { photo: r.photo, thumb: r.thumb, canvas: r.canvas });
+    analyzeDraft(!draft.colors.length);
+  } catch (err) {
+    toast('No se pudo leer esa foto. Prueba con otra.');
+    return;
+  }
+  renderForm();
+  toast('Foto cambiada. Se guarda al pulsar Guardar.');
+}
+$('#fPhotoCam').onchange = replacePhoto;
+$('#fPhotoPick').onchange = replacePhoto;
+$('#fPhotoDel').onclick = () => {
+  Object.assign(draft, { photo: null, thumb: null, canvas: null, sugg: [] });
+  renderForm();
+  toast('Foto quitada. Se guarda al pulsar Guardar.');
+};
 $('#addNoPhoto').onclick = () => {
   queue = []; queueTotal = 0; queueDone = 0;
   draft = blankDraft();
@@ -1279,8 +1307,9 @@ function renderTripOut() {
   $('#tripDays').innerHTML = t.days.map((d, i) => {
     const items = d.items.map(id => by.get(id)).filter(Boolean).sort((a, b) => SHOW_ORDER.indexOf(a.cat) - SHOW_ORDER.indexOf(b.cat));
     const wx = `${d.temp}°${d.tempMin !== d.temp ? ', mínima ' + d.tempMin + '°' : ''}${d.rain ? ', lluvia' : ''}${d.est ? ', aproximado' : ''}`;
+    const sk = SKY[d.sky] ? `<svg class="day-sky" data-sky="${d.sky}" viewBox="0 0 24 24" role="img" aria-label="${SKY[d.sky][0]}">${SKY[d.sky][1]}</svg>` : '';
     return `<div class="card day">
-      <div class="card-head"><h3>${esc(dayLabel(d.date))}</h3><span class="day-wx">${esc(wx)}</span></div>
+      <div class="card-head"><h3>${esc(dayLabel(d.date))}</h3><span class="day-wx">${sk}<span>${esc(wx)}</span></span></div>
       <label class="day-plan"><span>Plan</span><select data-plan-day="${i}" aria-label="Plan del ${esc(dayLabel(d.date).toLowerCase())}">${S.plans.map(p => `<option value="${esc(p.id)}" ${p.id === d.occ ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
       <div class="outfit n${items.length}">${items.map(it => tile(it, 'tabindex="-1"', true)).join('')}</div>
       <div class="day-foot"><p class="note">${esc(explain({ why: d.why || [] }))}</p><button class="btn small" type="button" data-other="${i}">Otra</button></div>
@@ -1362,7 +1391,7 @@ async function refreshTrip() {
       const n = byDate.get(d.date);
       if (!n) return;
       const moved = weatherMoved(d, n);
-      t.days[i] = { ...d, temp: n.temp, tempMin: n.tempMin, rain: n.rain, est: n.est };
+      t.days[i] = { ...d, temp: n.temp, tempMin: n.tempMin, rain: n.rain, sky: n.sky, est: n.est };
       if (moved) {
         const r = bestForDay(tripPool(), t, i, tripBase());
         if (!r.err) { t.days[i].items = r.items; t.days[i].why = r.why; changed++; }

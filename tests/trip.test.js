@@ -43,12 +43,14 @@ function hourly(date, temps, extra = {}) {
   const hourly = { time, apparent_temperature: at };
   if (extra.prob) hourly.precipitation_probability = pp;
   if (extra.mm) hourly.precipitation = pr;
+  if (extra.code) hourly.weather_code = time.map((_, h) => extra.code(h));
+  if (extra.wind) hourly.wind_speed_10m = time.map((_, h) => extra.wind(h));
   return { hourly };
 }
 
 test('resumen de un día: media y mínima de 8 a 22, lluvia por probabilidad o por litros', () => {
   const f = summarizeDay(hourly('2026-12-12', h => (h < 8 ? 0 : 10 + (h % 2) * 2), { prob: h => (h === 15 ? 60 : 0) }), '2026-12-12');
-  assert.deepEqual(f, { temp: 11, tempMin: 10, rain: true });
+  assert.deepEqual(f, { temp: 11, tempMin: 10, rain: true, sky: 'rain' });
   const a = summarizeDay(hourly('2025-12-12', () => 14, { mm: h => (h === 12 ? 0.4 : 0) }), '2025-12-12');
   assert.equal(a.rain, false);
   assert.equal(summarizeDay(hourly('2025-12-12', () => 14, { mm: h => (h === 12 ? 1.2 : 0) }), '2025-12-12').rain, true);
@@ -62,8 +64,23 @@ test('estimación: media de los años anteriores y lluvia si llovió en la mitad
     null, // un año que no se pudo descargar no rompe nada
   ];
   const [d] = estimateDays(years, ['2026-12-30']);
-  assert.deepEqual(d, { date: '2026-12-30', temp: 14, tempMin: 14, rain: true, est: true });
+  assert.deepEqual(d, { date: '2026-12-30', temp: 14, tempMin: 14, rain: true, sky: 'rain', est: true });
   assert.deepEqual(estimateDays([null], ['2026-12-30']), [null]);
+});
+
+test('cielo de cada día del viaje: con el código del tiempo y, si se estima, el más repetido', () => {
+  const day = (date, code, extra = {}) => hourly(date, () => 5, { code: () => code, ...extra });
+  assert.equal(summarizeDay(day('2026-12-12', 0), '2026-12-12').sky, 'sun');
+  assert.equal(summarizeDay(day('2026-12-12', 3), '2026-12-12').sky, 'cloud');
+  assert.equal(summarizeDay(day('2026-12-12', 73), '2026-12-12').sky, 'snow');
+  assert.equal(summarizeDay(day('2026-12-12', 1, { wind: () => 40 }), '2026-12-12').sky, 'wind');
+  assert.equal(summarizeDay(hourly('2026-12-12', () => 5), '2026-12-12').sky, null);
+  const years = [day('2025-12-30', 3), day('2024-12-30', 0), day('2023-12-30', 3)];
+  assert.equal(estimateDays(years, ['2026-12-30'])[0].sky, 'cloud');
+  const rainy = [day('2025-12-30', 61, { mm: () => 1 }), day('2024-12-30', 0)];
+  assert.equal(estimateDays(rainy, ['2026-12-30'])[0].sky, 'rain');
+  assert.match(tripForecastURL(37.98, -1.13, '2026-12-20', '2026-12-21'), /weather_code%2Cwind_speed_10m/);
+  assert.match(archiveURL(37.98, -1.13, '2025-12-20', '2025-12-21'), /weather_code%2Cwind_speed_10m/);
 });
 
 test('fechas del viaje: avisos', () => {
@@ -134,7 +151,7 @@ test('viaje guardado: limpia lo que no vale y se olvida pasado un día de la vue
   };
   const ids = new Set(['e1']);
   const t = normTrip(raw, '2026-12-06', ids);
-  assert.deepEqual(t.days, [{ date: '2026-12-12', occ: 'casual', temp: 17, tempMin: 12, rain: false, est: false, items: ['e1'], why: [] }]);
+  assert.deepEqual(t.days, [{ date: '2026-12-12', occ: 'casual', temp: 17, tempMin: 12, rain: false, est: false, sky: null, items: ['e1'], why: [] }]);
   assert.deepEqual(t.packed, ['e1']);
   assert.ok(normTrip(raw, '2026-12-14', ids));
   assert.equal(normTrip(raw, '2026-12-15', ids), null);

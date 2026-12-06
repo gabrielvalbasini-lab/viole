@@ -1,5 +1,5 @@
 // Service worker: guarda la app para abrirla sin conexión. El tiempo siempre se pide a la red.
-const VERSION = 'viole-v15';
+const VERSION = 'viole-v16';
 const SHELL = [
   './',
   'index.html',

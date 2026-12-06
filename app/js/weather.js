@@ -171,14 +171,14 @@ export function localISO(d = new Date()) {
 export function tripForecastURL(lat, lon, start, end) {
   const p = new URLSearchParams({
     latitude: round2(lat).toFixed(2), longitude: round2(lon).toFixed(2),
-    hourly: 'apparent_temperature,precipitation_probability', timezone: 'auto', start_date: start, end_date: end,
+    hourly: 'apparent_temperature,precipitation_probability,weather_code,wind_speed_10m', timezone: 'auto', start_date: start, end_date: end,
   });
   return `${FORECAST_API}?${p}`;
 }
 export function archiveURL(lat, lon, start, end) {
   const p = new URLSearchParams({
     latitude: round2(lat).toFixed(2), longitude: round2(lon).toFixed(2),
-    hourly: 'apparent_temperature,precipitation', timezone: 'auto', start_date: start, end_date: end,
+    hourly: 'apparent_temperature,precipitation,weather_code,wind_speed_10m', timezone: 'auto', start_date: start, end_date: end,
   });
   return `${ARCHIVE_API}?${p}`;
 }
@@ -190,7 +190,7 @@ export function archiveURL(lat, lon, start, end) {
 export function summarizeDay(json, date) {
   const h = json && json.hourly;
   if (!h || !Array.isArray(h.time)) return null;
-  const temps = [], probs = [];
+  const temps = [], probs = [], codes = [], winds = [];
   let mm = 0, hasMM = false;
   h.time.forEach((t, i) => {
     if (t.slice(0, 10) !== date) return;
@@ -202,11 +202,16 @@ export function summarizeDay(json, date) {
     if (typeof pp === 'number') probs.push(pp);
     const pr = h.precipitation && h.precipitation[i];
     if (typeof pr === 'number') { mm += pr; hasMM = true; }
+    const wc = h.weather_code && h.weather_code[i];
+    if (typeof wc === 'number') codes.push(wc);
+    const ws = h.wind_speed_10m && h.wind_speed_10m[i];
+    if (typeof ws === 'number') winds.push(ws);
   });
   if (!temps.length) return null;
   const mean = temps.reduce((a, b) => a + b, 0) / temps.length;
   const rain = probs.length ? Math.max(...probs) >= RAIN_PROB : hasMM && mm >= RAIN_MM;
-  return { temp: Math.round(mean), tempMin: Math.round(Math.min(...temps)), rain };
+  const sky = codes.length ? skyOf(codes, winds, rain) : rain ? 'rain' : null;
+  return { temp: Math.round(mean), tempMin: Math.round(Math.min(...temps)), rain, sky };
 }
 
 /**
@@ -218,8 +223,21 @@ export function estimateDays(years, dates) {
     const s = years.map((json, k) => json && summarizeDay(json, yearsBack(date, k + 1))).filter(Boolean);
     if (!s.length) return null;
     const avg = f => Math.round(s.reduce((a, x) => a + x[f], 0) / s.length);
-    return { date, temp: avg('temp'), tempMin: avg('tempMin'), rain: s.filter(x => x.rain).length * 2 >= s.length, est: true };
+    const rain = s.filter(x => x.rain).length * 2 >= s.length;
+    return { date, temp: avg('temp'), tempMin: avg('tempMin'), rain, sky: rain ? 'rain' : commonSky(s.filter(x => !x.rain)), est: true };
   });
+}
+
+// El cielo que más se repite entre los años sin lluvia; si empatan, gana el primero que apareció.
+function commonSky(list) {
+  const n = {};
+  let best = null;
+  for (const { sky } of list) {
+    if (!sky || sky === 'rain' || sky === 'storm') continue;
+    n[sky] = (n[sky] || 0) + 1;
+    if (!best || n[sky] > n[best]) best = sky;
+  }
+  return best;
 }
 
 /** Qué fechas del viaje tienen previsión real y cuáles hay que estimar. */

@@ -182,6 +182,7 @@ export function weatherMoved(a, b) {
 }
 
 /** Viaje guardado y válido, o null. Se borra solo un día después de la vuelta. */
+const SKIES = ['sun', 'cloud', 'rain', 'storm', 'snow', 'fog', 'wind'];
 export function normTrip(raw, today, ids) {
   if (!raw || typeof raw !== 'object') return null;
   const okDate = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d);
@@ -192,6 +193,7 @@ export function normTrip(raw, today, ids) {
   const occ = typeof raw.occ === 'string' ? raw.occ : 'casual';
   const days = Array.isArray(raw.days) ? raw.days.filter(d => d && okDate(d.date) && Number.isFinite(d.temp) && Number.isFinite(d.tempMin)).map(d => ({
     date: d.date, occ: typeof d.occ === 'string' ? d.occ : occ, temp: d.temp, tempMin: d.tempMin, rain: !!d.rain, est: !!d.est,
+    sky: SKIES.includes(d.sky) ? d.sky : null,
     items: Array.isArray(d.items) ? d.items.filter(id => typeof id === 'string' && (!ids || ids.has(id))) : [],
     why: Array.isArray(d.why) ? d.why.filter(w => typeof w === 'string').slice(0, 3) : [],
   })) : [];

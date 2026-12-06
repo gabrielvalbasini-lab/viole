@@ -155,6 +155,8 @@ que se abre la app. Si cambias la lista de archivos de `app/sw.js`, sube tambié
   capa más (2 puntos de más). Siguen contando el tiempo, el plan y lo usado en los últimos días, así que no salen
   siempre. Guardar uno cuenta también como Me gusta. Al borrar una prenda se quitan los favoritos que la llevan.
   Viajan en la copia de seguridad.
+* **Editar una prenda:** además de tipo, color, abrigo y planes, se puede hacer otra foto, elegir otra de la
+  galería o quitarla. Los colores elegidos se quedan; los de la foto nueva salen como propuesta.
 * **Armarios:** en **Ajustes > Armarios** se crean hasta 4 (por ejemplo Madrid y Murcia). Cada prenda dice dónde
   está; la ropa antigua está en el primero. Hoy tiene arriba Estoy en, y solo propone ropa de ese armario. Mi
   armario enseña un armario cada vez. Al quitar un armario, su ropa pasa al primero. Con un solo armario no se
@@ -165,7 +167,8 @@ que se abre la app. Si cambias la lista de archivos de `app/sw.js`, sube tambié
 * **Viajes:** en Hoy, **Preparar un viaje**: destino (buscador de Open Meteo), ida, vuelta (hasta 14 días) y plan.
   Para cada día se mira el tiempo de allí: previsión real si falta menos de 16 días y, si no, una estimación con
   la misma fecha de los 3 años anteriores (archivo de Open Meteo; media de sensación térmica y lluvia si llovió
-  1 mm o más en al menos la mitad de los años), marcada como aproximada. El outfit de cada día sale del mismo
+  1 mm o más en al menos la mitad de los años), marcada como aproximada. Cada día lleva el mismo icono del tiempo que
+  la cabecera; en los estimados es el cielo que más se repitió en los años sin lluvia. El outfit de cada día sale del mismo
   motor que Hoy, con ventaja para volver a usar lo que ya va en la maleta (parte de abajo 2, calzado 3, jersey 2,
   abrigo 2,5). La parte de arriba o el vestido que ya sale otro día resta 6 puntos por cada día, y 8, 4 o 2 más
   si es el día de al lado o está a 2 o 3 días, y nunca se repite un outfit entero, para que no salga lo mismo

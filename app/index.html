@@ -138,6 +138,13 @@
           <span class="mark" id="pickMark" hidden></span>
         </div>
         <p class="note" id="photoHint" hidden>Toca la prenda en la foto para tomar su color.</p>
+        <div class="row photo-acts" id="photoActs">
+          <label class="btn small" for="fPhotoCam" id="fPhotoCamLbl">Hacer foto</label>
+          <label class="btn small" for="fPhotoPick" id="fPhotoPickLbl">Elegir foto</label>
+          <button type="button" class="btn small bad" id="fPhotoDel" hidden>Quitar foto</button>
+          <input class="vh" type="file" id="fPhotoCam" accept="image/*" capture="environment">
+          <input class="vh" type="file" id="fPhotoPick" accept="image/*">
+        </div>
         <div><span class="lbl">Tipo</span><div class="row" id="fCat"></div></div>
         <div id="suggBox" hidden><span class="lbl">Colores detectados</span><div class="sugg" id="fSugg"></div></div>
         <div><span class="lbl" id="colorLbl">Color</span><div class="row" id="fColor"></div></div>

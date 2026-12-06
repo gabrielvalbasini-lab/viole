@@ -15,6 +15,7 @@ app/                 la web que se publica (HTML, CSS, JS, iconos, service worke
   js/detect.js       enlace entre el lienzo del navegador y color.js; tocar para tomar color
   js/engine.js       motor de sugerencias portado del prototipo (puro, probado en Node)
   js/plans.js        planes editables: añadir, renombrar y quitar (puro, probado en Node)
+  js/favs.js         outfits favoritos: validación, nombres y limpieza (puro, probado en Node)
   js/weather.js      Open Meteo: previsión, resumen de 8:00 a 22:00, búsqueda de ciudad
   js/backup.js       exportar e importar el armario en JSON con las fotos
   js/db.js           IndexedDB (prendas y fotos, estado, última previsión)
@@ -134,6 +135,12 @@ que se abre la app. Si cambias la lista de archivos de `app/sw.js`, sube tambié
 * **Capas:** parte de arriba o vestido; encima, un jersey o sudadera; encima, una chaqueta o abrigo. Según la
   mínima del día: por debajo de 14 grados, jersey y chaqueta (por debajo de 8, un abrigo de nivel Abrigada);
   de 14 a 19, una sola capa; desde 20, ninguna (salvo chaqueta si llueve).
+* **Favoritos:** se guardan desde Hoy con el botón Guardar o se crean a mano en **Mi armario > Favoritos**
+  (una prenda de cada tipo: parte de arriba y de abajo o vestido, calzado y, si quieres, jersey y abrigo). Hasta
+  60. Entran en las combinaciones con 3 puntos de más; si el día pide más abrigo, se prueba el favorito con una
+  capa más (2 puntos de más). Siguen contando el tiempo, el plan y lo usado en los últimos días, así que no salen
+  siempre. Guardar uno cuenta también como Me gusta. Al borrar una prenda se quitan los favoritos que la llevan.
+  Viajan en la copia de seguridad.
 * **Color:** recorte central reducido a 64 px, k medias (k = 4) en Lab con más peso en el centro, descarte
   de grupos parecidos al borde de la foto y que lo ocupan, nombre por cercanía CIEDE2000 a varias referencias
   por color. Los grupos con tono de piel pesan algo menos, para no confundir piel con prenda. Se proponen hasta 3

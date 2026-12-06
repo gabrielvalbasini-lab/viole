@@ -119,6 +119,23 @@
       <div class="grid" id="grid"></div>
       <p class="note">Toca una prenda para editarla. Tu armario se guarda solo en este dispositivo.</p>
     </div>
+    <h2 class="sec">Favoritos</h2>
+    <div class="card" id="favCard">
+      <div class="fav-list" id="favList"></div>
+      <button class="btn" id="favNew" type="button">Crear outfit</button>
+      <form id="favForm" class="stack" hidden>
+        <h3 id="favTitle">Nuevo favorito</h3>
+        <div><label class="lbl" for="favName">Nombre (opcional)</label>
+          <input class="field" id="favName" type="text" maxlength="40" autocomplete="off" placeholder="Por ejemplo: Cena con amigas"></div>
+        <div id="favPick" class="stack"></div>
+        <p class="status" id="favStatus" role="status"></p>
+        <div class="btns">
+          <button class="btn" id="favCancel" type="button">Cancelar</button>
+          <button class="btn primary" id="favSave" type="submit">Guardar</button>
+          <button class="btn bad wide" id="favDelete" type="button" hidden>Borrar favorito</button>
+        </div>
+      </form>
+    </div>
     <h2 class="sec">Planes</h2>
     <div class="card" id="plansCard">
       <p class="note">Cambia los nombres a tu gusto, por ejemplo Trabajo por Uni. Las prendas conservan sus planes.</p>

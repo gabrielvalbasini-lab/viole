@@ -173,6 +173,49 @@ test('planes: renombrar, añadir y quitar', async ({ page }) => {
   await expect(page.locator('#occChips .chip[aria-pressed="true"]')).toHaveText('Uni');
 });
 
+test('favoritos: guardar desde Hoy, crear a mano, editar y borrar', async ({ page }) => {
+  await mockWeather(page);
+  await page.goto('/');
+  await expect(page.locator('#why')).toBeVisible();
+  await page.click('#bSave');
+  await expect(page.locator('#bSave')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#toast')).toContainText('Guardado en favoritos');
+  await page.click('#tabCloset');
+  await expect(page.locator('#favList .fav-row')).toHaveCount(1);
+  await expect(page.locator('#favList')).toContainText('Favorito 1');
+
+  // Crear uno a mano: con solo arriba falta lo de abajo; vestido quita arriba y abajo.
+  await page.click('#favNew');
+  await page.fill('#favName', 'Cena con amigas');
+  await page.click('#favPick [aria-label="Camisa azul"]');
+  await expect(page.locator('#favStatus')).toHaveText('Falta una parte de abajo.');
+  await page.click('#favPick [aria-label="Pantalón negro"]');
+  await expect(page.locator('#favStatus')).toHaveText('Falta el calzado.');
+  await page.click('#favPick [aria-label="Vestido rojo"]');
+  await expect(page.locator('#favPick [aria-label="Camisa azul"]')).toHaveAttribute('aria-pressed', 'false');
+  await page.click('#favPick [aria-label="Zapatos negros"]');
+  await expect(page.locator('#favStatus')).toHaveText('Listo para guardar.');
+  await page.click('#favSave');
+  await expect(page.locator('#favList .fav-row')).toHaveCount(2);
+  await expect(page.locator('#favList')).toContainText('Cena con amigas');
+
+  // Editar el nombre y borrar.
+  await page.click('#favList [aria-label="Editar favorito Cena con amigas"]');
+  await page.fill('#favName', 'Cena');
+  await page.click('#favSave');
+  await expect(page.locator('#favList')).toContainText('Cena');
+  await page.click('#favList [aria-label="Editar favorito Cena"]');
+  await page.click('#favDelete');
+  await page.click('#favDelete');
+  await expect(page.locator('#favList .fav-row')).toHaveCount(1);
+
+  // Siguen al recargar.
+  await page.waitForTimeout(400);
+  await page.reload();
+  await page.click('#tabCloset');
+  await expect(page.locator('#favList .fav-row')).toHaveCount(1);
+});
+
 test('copia de seguridad: guardar y recuperar', async ({ page, browser }, info) => {
   test.skip(info.project.name === 'iphone', 'WebKit de Playwright no entrega descargas de enlaces blob');
   await mockWeather(page);

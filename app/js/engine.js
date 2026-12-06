@@ -12,6 +12,7 @@
 //   worn,        { idPrenda: marcaDeTiempo } última vez que se puso
 //   now,         marca de tiempo actual
 //   rng,         generador de números aleatorios entre 0 y 1
+//   favs,        [{ id, name, items: [idPrenda] }] outfits favoritos (opcional)
 // }
 import { COLORS, OCC } from './catalog.js';
 
@@ -19,6 +20,10 @@ export const SCORE_LIMIT = 4;
 export const PAIR_LIMIT = 3;
 export const REPEAT_DAYS = 4;
 export const TRIES = 500;
+// Ventaja de un favorito tal cual y de un favorito al que se le añade una capa por el tiempo.
+export const FAV_BONUS = 3;
+export const FAV_LAYER_BONUS = 2;
+const MAX_LAYER_OPTIONS = 6;
 // Cuánto suma cada capa al abrigo de la base.
 export const MID_WEIGHT = 0.35;
 export const COAT_WEIGHT = 0.45;
@@ -157,6 +162,7 @@ export function candidates(all, ctx, tries = TRIES) {
     const r = scoreOutfit(items, base, coat, ctx);
     map.set(key, { key, items, score: r.score, why: r.why });
   }
+  addFavourites(map, ctx, { all, mi, co, tc });
   const list = [...map.values()].sort((a, b) => b.score - a.score);
   const notes = [];
   if (tc < 14 && (!co.length || !mi.length)) {
@@ -164,6 +170,38 @@ export function candidates(all, ctx, tries = TRIES) {
     notes.push(`Hace frío y no tienes ${what} guardado.`);
   }
   return { list, notes };
+}
+
+// Los favoritos entran como propuestas con ventaja, pero puntuados con las mismas reglas de tiempo, plan,
+// colores y repeticiones. Si al favorito le falta jersey o chaqueta y el día lo pide, se prueban también
+// versiones con una capa de su armario.
+function addFavourites(map, ctx, { all, mi, co, tc }) {
+  if (!ctx.favs || !ctx.favs.length) return;
+  const byId = new Map(all.map(i => [i.id, i]));
+  for (const f of ctx.favs) {
+    const its = f.items.map(id => byId.get(id));
+    if (!its.length || its.some(x => !x)) continue;
+    const dress = its.filter(i => i.cat === 'dress');
+    const base = dress.length ? dress : its.filter(i => i.cat === 'top' || i.cat === 'bottom');
+    const shoe = its.find(i => i.cat === 'shoes');
+    if (!shoe || !base.length) continue;
+    const fMid = its.find(i => i.cat === 'mid') || null;
+    const fCoat = its.find(i => i.cat === 'coat') || null;
+    const mids = fMid ? [fMid] : tc < 20 ? [null, ...mi.slice(0, MAX_LAYER_OPTIONS)] : [null];
+    const coats = fCoat ? [fCoat] : (tc < 19 || (ctx.rain && tc < 24)) ? [null, ...co.slice(0, MAX_LAYER_OPTIONS)] : [null];
+    for (const m of mids) {
+      for (const c of coats) {
+        const items = [...base, m, c, shoe].filter(Boolean);
+        const key = items.map(i => i.id).sort().join('|');
+        const added = (m && !fMid) || (c && !fCoat);
+        const r = scoreOutfit(items, base, c, ctx);
+        const score = r.score + (added ? FAV_LAYER_BONUS : FAV_BONUS);
+        const why = [added ? 'es uno de tus favoritos con una capa más' : 'es uno de tus favoritos', ...r.why].slice(0, 3);
+        const prev = map.get(key);
+        if (!prev || !prev.fav || prev.score < score) map.set(key, { key, items, score, why, fav: f.id });
+      }
+    }
+  }
 }
 
 // La mejor propuesta que no se haya visto todavía. Si ya se vieron todas, vuelve a empezar.

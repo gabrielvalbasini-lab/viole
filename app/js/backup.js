@@ -2,10 +2,11 @@
 // Las fotos viajan como data URL. Estas funciones no tocan el navegador y se prueban en Node.
 import { CATS, COLORS } from './catalog.js';
 import { normPlans } from './plans.js';
+import { normFavs } from './favs.js';
 
 export const BACKUP_APP = 'quemepongo';
 export const BACKUP_VERSION = 1;
-const STATE_FIELDS = ['score', 'pair', 'worn', 'occ', 'last', 'plans'];
+const STATE_FIELDS = ['score', 'pair', 'worn', 'occ', 'last', 'plans', 'favs'];
 
 export function buildBackup(items, state, now = new Date()) {
   const st = {};
@@ -79,6 +80,7 @@ export function parseBackup(text) {
     pair: numMap(s.pair, 3),
     worn: numMap(s.worn),
     plans,
+    favs: normFavs(s.favs, new Map(items.map(i => [i.id, i]))),
   };
   state.occ = planIds.has(s.occ) ? s.occ : plans[0].id;
   if (s.last && CATS[s.last.cat]) state.last = { cat: s.last.cat, warm: [1, 2, 3].includes(s.last.warm) ? s.last.warm : 2, occ: (s.last.occ || []).filter(o => planIds.has(o)) };

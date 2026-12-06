@@ -1,5 +1,6 @@
 import { CATS, SHORT, SHOW_ORDER, WARM, COLORS, SIL, sampleItems } from './catalog.js';
 import { defaultPlans, normPlans, addPlan, renamePlan, removePlan } from './plans.js';
+import { favKey, favProblem, normFavs, nextFavName, dropFavsWith, MAX_FAVS } from './favs.js';
 import { db, askPersist } from './db.js';
 import { processPhoto, loadBitmap, drawScaled, blobToDataURL, dataURLToBlob } from './image.js';
 import { buildBackup, parseBackup, backupFileName } from './backup.js';
@@ -26,8 +27,9 @@ const S = {
   place: null,
   lastBackup: 0,
   plans: defaultPlans(),
+  favs: [],
 };
-const STATE_KEYS = ['score', 'pair', 'worn', 'occ', 'manualTemp', 'manualRain', 'last', 'theme', 'seeded', 'weatherMode', 'place', 'lastBackup', 'plans'];
+const STATE_KEYS = ['score', 'pair', 'worn', 'occ', 'manualTemp', 'manualRain', 'last', 'theme', 'seeded', 'weatherMode', 'place', 'lastBackup', 'plans', 'favs'];
 const planEntries = () => S.plans.map(p => [p.id, p.name]);
 const planName = id => (S.plans.find(p => p.id === id) || {}).name;
 
@@ -154,7 +156,7 @@ let cur = null, err = null, notes = [], liked = false, wornToday = false;
 const seen = new Set();
 
 function next() {
-  const ctx = { ...weatherCtx(), occ: S.occ, occName: planName(S.occ), score: S.score, pair: S.pair, worn: S.worn, now: Date.now(), rng: Math.random };
+  const ctx = { ...weatherCtx(), occ: S.occ, occName: planName(S.occ), favs: S.favs, score: S.score, pair: S.pair, worn: S.worn, now: Date.now(), rng: Math.random };
   const r = candidates(S.items, ctx);
   if (r.err) { err = r.err; cur = null; notes = []; return renderToday(); }
   err = null;
@@ -169,7 +171,9 @@ const ICON = {
   like: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.1 4.1 0 0 1 12 7.4a4.1 4.1 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/></svg>',
   dislike: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',
   next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 11a7.5 7.5 0 0 1 13.2-4.3M19 3.5v4h-4M19.5 13a7.5 7.5 0 0 1-13.2 4.3M5 20.5v-4h4"/></svg>',
+  save: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></svg>',
 };
+const isFav = o => !!o && S.favs.some(f => favKey(f.items) === o.key);
 let shownKey = null;
 
 function renderToday() {
@@ -194,10 +198,20 @@ function renderToday() {
     <div class="acts">
       <button class="act" type="button" id="bLike" aria-pressed="${liked}">${ICON.like}<span>${liked ? 'Te gusta' : 'Me gusta'}</span></button>
       <button class="act" type="button" id="bDislike">${ICON.dislike}<span>No me gusta</span></button>
-      <button class="act" type="button" id="bNext">${ICON.next}<span>Otra propuesta</span></button>
+      <button class="act" type="button" id="bNext">${ICON.next}<span>Otra</span></button>
+      <button class="act" type="button" id="bSave" aria-pressed="${isFav(cur)}">${ICON.save}<span>${isFav(cur) ? 'Guardado' : 'Guardar'}</span></button>
     </div>
     <button class="btn primary" type="button" id="bWear" aria-pressed="${wornToday}">${wornToday ? 'Anotado para hoy' : 'Me lo pongo hoy'}</button>`;
   $('#bNext').onclick = next;
+  $('#bSave').onclick = () => {
+    if (isFav(cur)) { toast('Ya está en tus favoritos.'); return; }
+    if (S.favs.length >= MAX_FAVS) { toast(`Puedes guardar hasta ${MAX_FAVS} favoritos.`); return; }
+    S.favs = [...S.favs, { id: uid(), name: nextFavName(S.favs), items: cur.items.map(i => i.id), createdAt: Date.now() }];
+    applyFeedback(S, cur.items, 1);
+    saveState();
+    toast('Guardado en favoritos. Puedes ponerle nombre en Mi armario.');
+    renderToday();
+  };
   $('#bDislike').onclick = () => {
     applyFeedback(S, cur.items, -1);
     saveState();
@@ -379,6 +393,7 @@ function renderCloset() {
     : '<p class="empty">No hay prendas de este tipo todavía.</p>';
   $('#exNotice').hidden = !S.items.some(i => i.example);
   renderPlans();
+  renderFavs();
   $('#backupLast').textContent = S.lastBackup
     ? 'Última copia: ' + new Date(S.lastBackup).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }) + '.'
     : 'Aún no has guardado ninguna copia.';
@@ -393,9 +408,122 @@ $('#clearEx').onclick = async () => {
   const ex = S.items.filter(i => i.example);
   for (const i of ex) await db.deleteItem(i.id);
   S.items = S.items.filter(i => !i.example);
+  S.favs = dropFavsWith(S.favs, ex.map(i => i.id)).favs;
+  saveState();
   renderCloset();
   itemsChanged();
   toast('Prendas de ejemplo quitadas.');
+};
+
+/* ---------- favoritos ---------- */
+let favDraft = null;       // { id, isNew, name, sel: { cat: idPrenda } }
+let favDelPending = false;
+const FAV_CATS = ['top', 'bottom', 'dress', 'mid', 'coat', 'shoes'];
+const OPTIONAL = { mid: true, coat: true };
+
+function mini(i) { return `<span class="mini" title="${esc(i.name)}">${art(i)}</span>`; }
+
+function renderFavs() {
+  const byId = new Map(S.items.map(i => [i.id, i]));
+  const list = [...S.favs].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  $('#favList').innerHTML = list.length
+    ? list.map(f => {
+      const its = f.items.map(x => byId.get(x)).filter(Boolean).sort((a, b) => SHOW_ORDER.indexOf(a.cat) - SHOW_ORDER.indexOf(b.cat));
+      return `<button type="button" class="fav-row" data-fav="${esc(f.id)}" aria-label="Editar favorito ${esc(f.name)}">
+        <span class="fav-thumbs">${its.map(mini).join('')}</span>
+        <span class="fav-name">${esc(f.name)}<small>${its.length} prendas</small></span>
+        <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>`;
+    }).join('')
+    : '<p class="empty">Aún no tienes favoritos. Guarda uno desde Hoy con el botón Guardar o créalo aquí.</p>';
+  $('#favNew').hidden = !!favDraft;
+}
+
+function openFav(f) {
+  const sel = {};
+  if (f) for (const id of f.items) { const it = S.items.find(i => i.id === id); if (it) sel[it.cat] = id; }
+  favDraft = { id: f ? f.id : uid(), isNew: !f, name: f ? f.name : '', sel };
+  favDelPending = false;
+  $('#favTitle').textContent = f ? 'Editar favorito' : 'Nuevo favorito';
+  $('#favName').value = favDraft.name;
+  $('#favDelete').hidden = !f;
+  $('#favDelete').textContent = 'Borrar favorito';
+  $('#favForm').hidden = false;
+  renderFavPick();
+  renderFavs();
+  $('#favCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function closeFav() {
+  favDraft = null;
+  $('#favForm').hidden = true;
+  renderFavs();
+  $('#favCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function favSelected() { return Object.values(favDraft.sel).map(id => S.items.find(i => i.id === id)).filter(Boolean); }
+
+function renderFavPick() {
+  $('#favPick').innerHTML = FAV_CATS.map(c => {
+    const its = S.items.filter(i => i.cat === c);
+    if (!its.length) return '';
+    return `<div><span class="lbl">${esc(CATS[c])}${OPTIONAL[c] ? ' (opcional)' : ''}</span><div class="plans pick-row">${its.map(i => `
+      <button type="button" class="ptile" data-pick="${esc(i.id)}" data-cat="${esc(c)}" aria-pressed="${favDraft.sel[c] === i.id}" aria-label="${esc(i.name)}">
+        <span class="pic">${art(i)}</span><span class="nm">${esc(i.name)}</span>
+      </button>`).join('')}</div></div>`;
+  }).join('');
+  const p = favProblem(favSelected());
+  $('#favStatus').textContent = p || 'Listo para guardar.';
+}
+
+$('#favPick').addEventListener('click', e => {
+  const b = e.target.closest('[data-pick]');
+  if (!b) return;
+  const { pick, cat } = b.dataset;
+  const sel = favDraft.sel;
+  if (sel[cat] === pick) delete sel[cat];
+  else {
+    sel[cat] = pick;
+    if (cat === 'dress') { delete sel.top; delete sel.bottom; }
+    if (cat === 'top' || cat === 'bottom') delete sel.dress;
+  }
+  renderFavPick();
+});
+$('#favNew').onclick = () => {
+  if (S.favs.length >= MAX_FAVS) { toast(`Puedes guardar hasta ${MAX_FAVS} favoritos.`); return; }
+  openFav(null);
+};
+$('#favList').addEventListener('click', e => {
+  const b = e.target.closest('[data-fav]');
+  if (!b) return;
+  const f = S.favs.find(x => x.id === b.dataset.fav);
+  if (f) openFav(f);
+});
+$('#favCancel').onclick = closeFav;
+$('#favForm').onsubmit = e => {
+  e.preventDefault();
+  const its = favSelected();
+  const p = favProblem(its);
+  if (p) { toast(p); return; }
+  const ids = its.map(i => i.id);
+  const key = favKey(ids);
+  if (S.favs.some(f => f.id !== favDraft.id && favKey(f.items) === key)) { toast('Ya tienes un favorito con estas prendas.'); return; }
+  const others = S.favs.filter(f => f.id !== favDraft.id);
+  const old = S.favs.find(f => f.id === favDraft.id);
+  const fav = { id: favDraft.id, name: $('#favName').value.trim().slice(0, 40) || (old ? old.name : nextFavName(others)), items: ids, createdAt: old ? old.createdAt : Date.now() };
+  S.favs = old ? S.favs.map(f => (f.id === fav.id ? fav : f)) : [...S.favs, fav];
+  if (!old) applyFeedback(S, its, 1);
+  saveState();
+  toast(old ? 'Favorito guardado.' : 'Favorito creado. Saldrá en Hoy cuando encaje con el tiempo y el plan.');
+  closeFav();
+  itemsChanged();
+};
+$('#favDelete').onclick = () => {
+  if (!favDelPending) { favDelPending = true; $('#favDelete').textContent = 'Toca otra vez para borrar'; return; }
+  S.favs = S.favs.filter(f => f.id !== favDraft.id);
+  saveState();
+  toast('Favorito borrado.');
+  closeFav();
+  itemsChanged();
 };
 
 /* ---------- planes ---------- */
@@ -649,11 +777,14 @@ $('#fDelete').onclick = async () => {
   await db.deleteItem(draft.id);
   forgetURL(draft.id);
   S.items = S.items.filter(i => i.id !== draft.id);
+  const fr = dropFavsWith(S.favs, [draft.id]);
+  S.favs = fr.favs;
+  if (fr.removed) saveState();
   draft = null;
   showForm(false);
   renderCloset();
   itemsChanged();
-  toast('Prenda borrada.');
+  toast(fr.removed ? `Prenda borrada. ${fr.removed === 1 ? 'Se quitó un favorito que la llevaba.' : 'Se quitaron ' + fr.removed + ' favoritos que la llevaban.'}` : 'Prenda borrada.');
 };
 
 function itemsChanged() { seen.clear(); next(); }
@@ -749,6 +880,7 @@ async function boot() {
     // Antes el jersey y la sudadera de ejemplo eran partes de arriba.
     const moved = S.items.filter(i => i.example && (i.id === 'e2' || i.id === 'e5') && i.cat === 'top');
     if (moved.length) { moved.forEach(i => { i.cat = 'mid'; }); await db.putItems(moved); }
+    S.favs = normFavs(S.favs, new Map(S.items.map(i => [i.id, i])));
     if (!S.seeded) {
       const ex = sampleItems();
       await db.putItems(ex);

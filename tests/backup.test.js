@@ -11,7 +11,7 @@ test('ida y vuelta conserva prendas, fotos y aprendizaje', () => {
   const json = JSON.stringify(buildBackup([item()], state, new Date('2026-12-06T10:00:00Z')));
   const r = parseBackup(json);
   assert.deepEqual(r.items, [item()]);
-  assert.deepEqual(r.state, { score: { a: 2 }, pair: { 'a~b': -1 }, worn: { a: 123 }, plans: defaultPlans(), occ: 'trabajo', last: { cat: 'top', warm: 3, occ: ['casual'] } });
+  assert.deepEqual(r.state, { score: { a: 2 }, pair: { 'a~b': -1 }, worn: { a: 123 }, plans: defaultPlans(), favs: [], occ: 'trabajo', last: { cat: 'top', warm: 3, occ: ['casual'] } });
   assert.equal(r.skipped, 0);
   assert.ok(!json.includes('theme'));
 });
@@ -61,4 +61,11 @@ test('la copia guarda los planes propios y las prendas que los usan', () => {
   assert.equal(r.state.occ, 'p1');
   assert.deepEqual(r.items[0].occ, ['p1']);
   assert.deepEqual(r.state.last.occ, ['p1']);
+});
+
+test('la copia guarda los favoritos y quita los que tienen prendas que faltan', () => {
+  const items = [item({ id: 't', cat: 'top' }), item({ id: 'b', cat: 'bottom' }), item({ id: 's', cat: 'shoes' })];
+  const favs = [{ id: 'f1', name: 'Cena', items: ['t', 'b', 's'], createdAt: 3 }, { id: 'f2', name: 'Rota', items: ['t', 'x', 's'] }];
+  const r = parseBackup(JSON.stringify(buildBackup(items, { score: {}, pair: {}, worn: {}, favs })));
+  assert.deepEqual(r.state.favs, [{ id: 'f1', name: 'Cena', items: ['t', 'b', 's'], createdAt: 3 }]);
 });

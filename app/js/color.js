@@ -223,7 +223,8 @@ export function detectColors(data, w, h, opts = {}) {
   for (const g of kept) {
     // Las fotos con poca luz apagan los colores: se realza un 30 % la saturación antes de nombrar.
     // Valor elegido con la mitad de las fotos de test-photos y comprobado con la otra mitad.
-    const boost = opts.chromaBoost ?? 1.3;
+    // Los grises casi puros no se tocan: realzar su poca saturación solo amplifica ruido.
+    const boost = Math.hypot(g.lab[1], g.lab[2]) >= 6 ? (opts.chromaBoost ?? 1.3) : 1;
     const { name } = nameLab([g.lab[0], g.lab[1] * boost, g.lab[2] * boost]);
     const e = byName.get(name);
     if (e) { e.score += g.score; if (g.score > e.best) { e.best = g.score; e.lab = g.lab; } }

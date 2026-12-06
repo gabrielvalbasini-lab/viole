@@ -103,3 +103,15 @@ test('preselect deja marcada la principal y las que ocupan bastante', () => {
 test('nameRgb acepta valores decimales', () => {
   assert.equal(nameRgb(10.4, 10.2, 12.9), 'negro');
 });
+
+test('una prenda negra con un poco de azul sigue siendo negra', () => {
+  const { d, w, h } = synth({ bg: [241, 241, 239], fg: [47, 47, 51], noise: 6 });
+  assert.equal(detectColors(d, w, h)[0].name, 'negro');
+});
+
+test('el realce de saturación recupera colores apagados', () => {
+  // vaquero lavado con poca luz: sin realce se nombra gris
+  const { d, w, h } = synth({ bg: [235, 230, 222], fg: [128, 140, 155], noise: 6 });
+  assert.equal(detectColors(d, w, h, { chromaBoost: 1 })[0].name, 'gris');
+  assert.equal(detectColors(d, w, h)[0].name, 'vaquero');
+});

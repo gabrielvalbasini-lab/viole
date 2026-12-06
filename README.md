@@ -120,12 +120,12 @@ que se abre la app. Si cambias la lista de archivos de `app/sw.js`, sube tambié
   |---|---|---|
   | Color principal igual a la etiqueta principal | 55 % | 61 % |
   | Color principal aceptable (caqui, camel, granate admiten dos nombres) | 72 % | 81 % |
-  | Algún color correcto entre las 3 muestras | 83 % | 93 % |
-  | Algún color correcto ya marcado | 81 % | 90 % |
+  | Algún color correcto entre las 3 muestras | 83 % | 92 % |
+  | Algún color correcto ya marcado | 81 % | 89 % |
 
-  El ajuste (reducir la foto sin suavizado y realzar un 30 % la saturación) se eligió mirando solo las fotos
+  El ajuste (reducir la foto sin suavizado y realzar un 30 % la saturación de los colores no grises) se eligió mirando solo las fotos
   impares y se comprobó con las pares, que no se usaron para ajustar: allí el color aceptable pasó del 76 % al
-  83 % y las 3 muestras del 85 % al 93 %. Aun así son las mismas 109 fotos y la misma persona etiquetando, así
+  85 % y las 3 muestras del 85 % al 93 %. Los grises casi puros no reciben el realce. Aun así son las mismas 109 fotos y la misma persona etiquetando, así
   que con otras fotos la cifra puede bajar. Uno de cada cinco colores principales sale mal: sobre todo blancos
   que salen gris o beige con poca luz, beiges que salen marrón, rosas apagados que salen marrón y granates
   entre rojo, marrón y morado. Tocar la foto sigue siendo el método fiable.

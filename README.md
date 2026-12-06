@@ -41,7 +41,7 @@ como un título grande de iOS: el logo con "iole" y debajo la fecha en gris; al 
 translúcida con el nombre. Barra de pestañas flotante de cristal, chips y botones en cápsula, interruptores y
 control segmentado con forma de iOS. No se usa ningún logotipo ni recurso de Apple.
 
-El logo es una percha de alambre del revés: los hombros forman la V y el gancho cuelga del vértice. Se dibuja en
+El logo es una percha de alambre grueso del revés: los hombros forman la V y el gancho cuelga del vértice. El grosor iguala el de las letras de "iole". Se dibuja en
 `app/icons/mark.js` (las otras propuestas están en `reference/propuestas-logo.html`).
 
 Pantalla Hoy: los planes en una fila que se desliza, el outfit en fichas del mismo tamaño, tres por fila; el tiempo

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Viole: propuestas de logo más grueso</title>
+<style>
+  :root{--sys:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+  body{margin:0;padding:28px;background:#F0F3F6;font-family:var(--sys);color:#111416}
+  h1{margin:0 0 4px;font-size:22px}
+  p.sub{margin:0 0 20px;color:#56626C;font-size:14px}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .col{display:flex;flex-direction:column;gap:12px}
+  .name{font-weight:700;font-size:15px}
+  .desc{color:#56626C;font-size:12.5px;line-height:1.35;min-height:52px}
+  .card{border-radius:22px;padding:20px 18px}
+  .light{background:#F0F3F6;border:1px solid #D9DFE5}
+  .dark{background:#111416}
+  .word{margin:0;font-weight:800;font-size:34px;line-height:1.2;letter-spacing:-.025em;display:flex;align-items:flex-end}
+  .light .word{color:#111416}.light .word svg{color:#0E5A73}
+  .dark .word{color:#F0F3F6}.dark .word svg{color:#6FB3CC}
+  .word svg{height:1em;flex:none}
+  .date{font-weight:700;font-size:34px;line-height:1.2;letter-spacing:-.025em;color:#56626C}
+  .dark .date{color:#9AA7B1}
+  .icons{display:flex;gap:14px;align-items:flex-end}
+  .icon{border-radius:22%;background:#0E5A73;display:grid;place-items:center}
+  .icon svg{color:#fff}
+  .big{font-size:56px}
+</style>
+</head>
+<body>
+<h1>Logo más grueso</h1>
+<p class="sub">La primera columna es el logo actual. Las otras tres son las propuestas, con la cabecera al tamaño real del móvil, en grande y como icono.</p>
+<div class="grid" id="grid"></div>
+<script>
+// Cada logo: trazos con su grosor sobre el mismo dibujo de percha (hombros en V, barra y gancho).
+const HOOK_THIN = 'M256 352V384C256 426 222 446 196 432C178 422 176 400 192 392';
+const HOOK_J = 'M256 350V392C256 428 230 446 202 434';
+const LOGOS = [
+  { name: 'Actual', desc: 'Alambre fino: V de 34, barra de 12 y gancho de 22.',
+    s: [['M108 120L256 352L404 120', 34], ['M108 120C190 142 322 142 404 120', 12], [HOOK_THIN, 22]] },
+  { name: '1. Alambre grueso', desc: 'El mismo dibujo con casi el doble de grosor, para igualar el peso de "iole".',
+    s: [['M108 120L256 352L404 120', 60], ['M108 120C190 142 322 142 404 120', 26], [HOOK_J, 40]] },
+  { name: '2. Percha maciza', desc: 'Trazo grueso y uniforme en todo: la barra pesa igual que los hombros y el gancho es una J sencilla.',
+    s: [['M118 128L256 346L394 128', 58], ['M118 128L394 128', 58], [HOOK_J, 50]] },
+  { name: '3. V de letra', desc: 'La V se dibuja como una letra en negrita, con hombros más gruesos que la barra y un gancho corto y redondo.',
+    s: [['M112 124L256 352L400 124', 72], ['M112 124C190 146 322 146 400 124', 22], ['M256 352V390C256 422 234 438 210 430', 44]] },
+];
+function svg(l, size, sw = 1) {
+  const pad = Math.max(...l.s.map(x => x[1])) / 2 + 4;
+  const vb = `${108 - pad} ${120 - pad} ${296 + 2 * pad} ${330 + 2 * pad}`;
+  return `<svg viewBox="${vb}" style="height:${size}" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${l.s.map(([d, w]) => `<path d="${d}" stroke-width="${w * sw}"/>`).join('')}</svg>`;
+}
+document.getElementById('grid').innerHTML = LOGOS.map(l => `
+  <div class="col">
+    <div class="name">${l.name}</div>
+    <div class="desc">${l.desc}</div>
+    <div class="card light"><p class="word">${svg(l, '1em')}<span>iole</span></p><div class="date">Domingo</div></div>
+    <div class="card dark"><p class="word">${svg(l, '1em')}<span>iole</span></p></div>
+    <div class="card light"><p class="word big">${svg(l, '1em')}<span>iole</span></p></div>
+    <div class="icons">
+      <div class="icon" style="width:120px;height:120px">${svg(l, '70px')}</div>
+      <div class="icon" style="width:60px;height:60px">${svg(l, '35px')}</div>
+      <div class="icon" style="width:29px;height:29px">${svg(l, '17px')}</div>
+    </div>
+  </div>`).join('');
+</script>
+</body>
+</html>

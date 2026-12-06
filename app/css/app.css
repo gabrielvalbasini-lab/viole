@@ -44,7 +44,7 @@ button,input{font-family:inherit}
 .masthead{display:flex;flex-direction:column;margin-bottom:4px}
 .mh-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .masthead h1{margin:0;font-weight:800;font-size:2rem;line-height:1.2;letter-spacing:-.025em;color:var(--ink);display:flex;align-items:flex-end}
-.masthead h1 svg{width:.9em;height:1em;margin:0 -.08em .04em 0;color:var(--primary);flex:none}
+.masthead h1 svg{width:.96em;height:1em;margin:0 -.1em .04em -.03em;color:var(--primary);flex:none}
 .mh-date{margin:0;font-weight:700;font-size:2rem;line-height:1.2;letter-spacing:-.025em;color:var(--muted)}
 .icon-btn{border:0;background:var(--tint);color:var(--primary);width:36px;height:36px;border-radius:50%;display:grid;place-items:center;cursor:pointer;flex:none}
 .icon-btn svg{width:20px;height:20px}

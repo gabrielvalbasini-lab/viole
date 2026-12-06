@@ -1,13 +1,14 @@
-// Logo de Viole: una percha de alambre del revés que forma una V. Una sola línea redondeada:
-// los dos hombros hacen la V, una barra fina arriba y el gancho cuelga del vértice.
+// Logo de Viole: una percha de alambre grueso del revés que forma una V. Trazos redondeados:
+// los dos hombros hacen la V, una barra arriba y el gancho en J cuelga del vértice.
+// El grosor iguala el peso de las letras de "iole" en la cabecera.
 // Coordenadas en un lienzo de 512 x 512.
 export const STROKES = [
-  { d: 'M108 120L256 352L404 120', w: 34 },                                   // la V
-  { d: 'M108 120C190 142 322 142 404 120', w: 12 },                           // barra
-  { d: 'M256 352V384C256 426 222 446 196 432C178 422 176 400 192 392', w: 22 }, // gancho
+  { d: 'M108 120L256 352L404 120', w: 60 },                 // la V
+  { d: 'M108 120C190 142 322 142 404 120', w: 26 },         // barra
+  { d: 'M256 350V392C256 428 230 446 202 434', w: 40 },     // gancho
 ];
-export const MARK_BOX = { x: 91, y: 103, w: 330, h: 352 };
-export const MARK_VIEWBOX = '80 92 352 372';
+export const MARK_BOX = { x: 78, y: 90, w: 356, h: 372 };
+export const MARK_VIEWBOX = '72 84 368 384';
 
 const paths = c => STROKES.map(s => `<path d="${s.d}" stroke-width="${s.w}"/>`).join('');
 

@@ -48,6 +48,18 @@
   .note{margin:0;font-size:.88rem;color:var(--muted);text-align:center}
   .warn{margin:0;padding:12px 14px;border-radius:14px;background:var(--tint);font-size:.95rem}
   [hidden]{display:none!important}
+  .pick-q{margin:0 0 8px;text-align:center;font-weight:600;font-size:1.06rem}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--fill);border-radius:16px;padding:4px}
+  .seg button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border:0;border-radius:12px;background:none;color:var(--ink);font:inherit;font-size:1.06rem;font-weight:600;cursor:pointer}
+  .seg button[aria-selected="true"]{background:var(--card);color:var(--primary);box-shadow:0 1px 6px rgba(0,0,0,.12)}
+  .seg svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .browser{margin:0;display:flex;gap:12px;align-items:center;font-size:.95rem}
+  .b-ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;color:#fff}
+  .b-ico svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+  .b-ico.safari{background:#1E88E5}
+  .b-ico.chrome{background:#34A853}
+  .btn.small{min-height:40px;font-size:.95rem;margin-top:10px;width:auto;display:inline-flex;padding:0 18px}
+  li .btn.small{grid-column:2}
 </style>
 </head>
 <body>
@@ -67,12 +79,29 @@
     <a class="btn" href="../">Abrir Viole</a>
   </section>
 
+  <!-- Elegir el móvil: sale marcado el que se detecta -->
+  <div id="pick">
+    <p class="pick-q">¿Qué móvil tienes?</p>
+    <div class="seg" role="tablist" aria-label="Tipo de móvil">
+      <button role="tab" type="button" id="pickIos" aria-controls="ios">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M10.5 5h3"/></svg>iPhone</button>
+      <button role="tab" type="button" id="pickAndroid" aria-controls="android">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2"/><path d="M10.5 18.5h3"/></svg>Android</button>
+    </div>
+  </div>
+
+  <!-- Ordenador -->
+  <p class="warn" id="desktop" hidden>Viole está pensada para el móvil: abre este mismo enlace en tu iPhone o Android y sigue los pasos.</p>
+
   <!-- iPhone -->
-  <section class="card" id="ios" hidden>
-    <h2>Instálala en tu iPhone</h2>
-    <p class="warn" id="iosNotSafari" hidden>Primero abre este enlace en <b>Safari</b>: desde otras apps no se puede instalar.</p>
+  <section class="card" id="ios" role="tabpanel" hidden>
+    <h2>iPhone: instálala con Safari</h2>
+    <p class="browser"><span class="b-ico safari" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span>
+      <span>Tiene que ser <b>Safari</b>, la brújula azul que viene en el iPhone. Desde WhatsApp, Instagram o Chrome no se puede instalar.</span></p>
     <ol>
-      <li><p>Toca <b>Compartir</b> <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M8 11H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-2"/></svg></span>
+      <li><p>Abre este enlace en <b>Safari</b>.
+        <small>Si lo has abierto desde WhatsApp u otra app, toca el botón de compartir o el de tres puntos y elige Abrir en Safari.</small></p></li>
+      <li><p>En Safari, toca <b>Compartir</b> <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M8 11H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-2"/></svg></span>
         <small>Está en la barra de abajo. Si no lo ves, toca primero el botón de tres puntos.</small></p></li>
       <li><p>Elige <b>Añadir a pantalla de inicio</b> <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg></span>
         <small>Si no aparece, baja un poco o toca Ver más.</small></p></li>
@@ -83,26 +112,22 @@
   </section>
 
   <!-- Android -->
-  <section class="card" id="android" hidden>
-    <h2>Instálala en tu Android</h2>
+  <section class="card" id="android" role="tabpanel" hidden>
+    <h2>Android: instálala con Chrome</h2>
+    <p class="browser"><span class="b-ico chrome" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5h8.2M9 13.8 4.9 6.6M15 13.8l-4.1 7.1"/></svg></span>
+      <span>Tiene que ser <b>Chrome</b>, el navegador de Google. Desde WhatsApp u otras apps no siempre se puede instalar.</span></p>
     <button class="btn" id="installBtn" type="button" hidden>Instalar Viole</button>
-    <p class="warn" id="androidNotChrome" hidden>Si no ves cómo instalarla, abre este enlace en <b>Chrome</b>.</p>
     <ol id="androidSteps">
-      <li><p>Toca el menú <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></span> arriba a la derecha.</p></li>
+      <li><p>Abre este enlace en <b>Chrome</b>.
+        <small>Si estás dentro de WhatsApp u otra app, toca este botón. Si ya estás en Chrome, pasa al paso 2.</small></p>
+        <a class="btn soft small" id="openChrome" href="intent://gabrielvalbasini-lab.github.io/viole/instalar/#Intent;scheme=https;package=com.android.chrome;end">Abrir en Chrome</a></li>
+      <li><p>En Chrome, toca el menú <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></span> arriba a la derecha.</p></li>
       <li><p>Elige <b>Instalar aplicación</b> o <b>Añadir a pantalla de inicio</b>.</p></li>
       <li><p>Confirma con <b>Instalar</b>.</p></li>
       <li><p>Abre Viole desde su icono y toca <b>Permitir</b> cuando pida la ubicación.
         <small>Solo la usa para mirar el tiempo.</small></p></li>
     </ol>
   </section>
-
-  <!-- Ordenador -->
-  <section class="card" id="desktop" hidden>
-    <h2>Ábrelo en el móvil</h2>
-    <p style="margin:0">Viole está pensada para el móvil. Abre este mismo enlace en tu iPhone o Android y sigue los pasos.</p>
-  </section>
-
-  <button class="alt" id="otherBtn" type="button">¿Tienes otro tipo de móvil?</button>
 
   <p class="note">Gratis, sin cuentas y sin anuncios. Tu armario se guarda solo en tu móvil.</p>
   <a class="btn soft" href="../">Probarla sin instalar</a>
@@ -114,31 +139,27 @@
   const android = /Android/.test(ua);
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const $ = id => document.getElementById(id);
-  let shown = standalone ? 'done' : ios ? 'ios' : android ? 'android' : 'desktop';
-  const show = which => { for (const id of ['done', 'ios', 'android', 'desktop']) $(id).hidden = id !== which; shown = which; };
-  show(shown);
-  // En el ordenador se ven los dos.
-  if (shown === 'desktop') { $('ios').hidden = $('android').hidden = false; }
 
-  // Navegadores dentro de otras apps (Instagram, Facebook, Gmail...) o que no son Safari en iPhone.
-  const inApp = /FBAN|FBAV|Instagram|Line\/|GSA\/|Snapchat|TikTok|; wv\)/.test(ua);
-  if (ios && (inApp || /CriOS|FxiOS|EdgiOS|OPiOS/.test(ua))) $('iosNotSafari').hidden = false;
-  if (android && (inApp || /SamsungBrowser|Firefox|OPR|EdgA/.test(ua))) $('androidNotChrome').hidden = false;
+  // Ya instalada: solo el botón para abrirla.
+  if (standalone) { $('done').hidden = false; $('pick').hidden = true; return; }
 
-  // Cambiar entre iPhone y Android a mano.
-  $('otherBtn').hidden = standalone || shown === 'desktop';
-  $('otherBtn').addEventListener('click', () => {
-    show(shown === 'ios' ? 'android' : 'ios');
-    $('otherBtn').textContent = shown === (ios ? 'ios' : 'android') ? '¿Tienes otro tipo de móvil?' : 'Volver a mi móvil';
-  });
+  const show = which => {
+    $('ios').hidden = which !== 'ios';
+    $('android').hidden = which !== 'android';
+    $('pickIos').setAttribute('aria-selected', which === 'ios');
+    $('pickAndroid').setAttribute('aria-selected', which === 'android');
+  };
+  show(android ? 'android' : 'ios');
+  $('desktop').hidden = ios || android;
+  $('pickIos').addEventListener('click', () => show('ios'));
+  $('pickAndroid').addEventListener('click', () => show('android'));
 
-  // Android con Chrome: un botón que instala directamente.
+  // Android con Chrome: un botón que instala directamente y entonces no hacen falta los pasos.
   let prompt = null;
   addEventListener('beforeinstallprompt', e => {
     e.preventDefault();
     prompt = e;
     $('installBtn').hidden = false;
-    $('androidNotChrome').hidden = true;
   });
   $('installBtn').addEventListener('click', async () => {
     if (!prompt) return;
@@ -147,7 +168,7 @@
     prompt = null;
     $('installBtn').hidden = true;
   });
-  addEventListener('appinstalled', () => show('done'));
+  addEventListener('appinstalled', () => { $('done').hidden = false; $('ios').hidden = $('android').hidden = true; $('pick').hidden = true; });
 
   // El mismo service worker que la app: hace falta para que Chrome ofrezca instalarla.
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {});

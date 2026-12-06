@@ -325,17 +325,18 @@ test('manifest e iconos para instalarla', async ({ request }) => {
 });
 
 test.describe('guía de instalación', () => {
-  test('muestra solo los pasos del móvil que se usa y deja ver los otros', async ({ page }, info) => {
+  test('marca el móvil que se usa, dice qué navegador usar y deja cambiar', async ({ page }, info) => {
     await page.goto('/instalar/');
-    const mine = info.project.name === 'iphone' ? '#ios' : '#android';
-    const other = info.project.name === 'iphone' ? '#android' : '#ios';
+    const ios = info.project.name === 'iphone';
+    const mine = ios ? '#ios' : '#android', other = ios ? '#android' : '#ios';
     await expect(page.locator(mine)).toBeVisible();
     await expect(page.locator(other)).toBeHidden();
-    await page.getByRole('button', { name: '¿Tienes otro tipo de móvil?' }).click();
+    await expect(page.locator(ios ? '#pickIos' : '#pickAndroid')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator(mine + ' h2')).toHaveText(ios ? 'iPhone: instálala con Safari' : 'Android: instálala con Chrome');
+    await page.click(ios ? '#pickAndroid' : '#pickIos');
     await expect(page.locator(other)).toBeVisible();
     await expect(page.locator(mine)).toBeHidden();
-    await page.getByRole('button', { name: 'Volver a mi móvil' }).click();
-    await expect(page.locator(mine)).toBeVisible();
+    await expect(page.locator('#openChrome')).toHaveAttribute('href', /package=com\.android\.chrome/);
     await expect(page.getByRole('link', { name: 'Probarla sin instalar' })).toHaveAttribute('href', '../');
   });
 });
@@ -465,4 +466,72 @@ test('viaje que empieza hoy: Hoy propone primero lo preparado', async ({ page })
   await page.click('#tripBack');
   await expect(page.locator('#why')).toContainText('preparaste para el viaje a Murcia');
   expect((await page.locator('#outfitCard .tile .nm').allTextContents()).sort()).toEqual(planned.sort());
+});
+
+test('armarios: Madrid y Murcia, cada uno con su ropa', async ({ page }) => {
+  await mockWeather(page);
+  await page.goto('/');
+  await expect(page.locator('#why')).toBeVisible();
+  await expect(page.locator('#hereRow')).toBeHidden();
+  await page.click('#tabSettings');
+  await page.locator('#closetList [data-cid="casa"]').fill('Madrid');
+  await page.locator('#closetList [data-cid="casa"]').press('Enter');
+  await page.fill('#closetInput', 'Murcia');
+  await page.click('#closetForm button');
+  await expect(page.locator('#closetList .plan-row')).toHaveCount(2);
+
+  // Llevar tres prendas a Murcia.
+  await page.click('#tabCloset');
+  await expect(page.locator('#closetTitle')).toHaveText('Prendas en Madrid (16)');
+  for (const name of ['Camiseta blanca', 'Vaqueros', 'Zapatillas blancas']) {
+    await page.click(`#grid [aria-label="Editar ${name}"]`);
+    await page.locator('#fLoc .chip', { hasText: 'Murcia' }).click();
+    await page.click('#fSave');
+    await expect(page.locator('#itemForm')).toBeHidden();
+  }
+  await expect(page.locator('#closetTitle')).toHaveText('Prendas en Madrid (13)');
+  await page.locator('#closetSeg .chip', { hasText: 'Murcia' }).click();
+  await expect(page.locator('#closetTitle')).toHaveText('Prendas en Murcia (3)');
+
+  // En Hoy, estando en Murcia solo sale la ropa de Murcia.
+  await page.click('#tabToday');
+  await expect(page.locator('#hereRow')).toBeVisible();
+  await page.locator('#hereSeg .chip', { hasText: 'Murcia' }).click();
+  await expect.poll(async () => (await page.locator('#outfitCard .tile .nm').allTextContents()).sort())
+    .toEqual(['Camiseta blanca', 'Vaqueros', 'Zapatillas blancas']);
+  await page.waitForTimeout(400);
+  await page.reload();
+  await expect(page.locator('#hereSeg .chip[aria-pressed="true"]')).toHaveText('Murcia');
+});
+
+test('viaje con varios planes y ropa que ya está en el destino', async ({ page }) => {
+  await mockWeather(page);
+  await mockTrip(page);
+  await page.goto('/');
+  await expect(page.locator('#why')).toBeVisible();
+  await page.click('#tabSettings');
+  await page.fill('#closetInput', 'Murcia');
+  await page.click('#closetForm button');
+  await page.click('#tabToday');
+  await page.click('#tripRow');
+  await page.fill('#tripCity', 'Murcia');
+  await page.click('#tripCityBtn');
+  await page.click('#tripCityResults [data-i="0"]');
+  await page.fill('#tripStart', await inDays(page, 2));
+  await page.fill('#tripEnd', await inDays(page, 4));
+  await page.locator('#tripStart').dispatchEvent('change');
+  await expect(page.locator('#tripPlans .pc-row.on')).toHaveCount(1);
+  await page.click('#tripPlans [aria-label="Un día más de Elegante"]');
+  await expect(page.locator('#tripPlans [aria-label="1 día de Elegante"]')).toHaveText('1');
+  await expect(page.locator('#tripPlans [aria-label="2 días de Casual"]')).toHaveText('2');
+  await expect(page.locator('#tripThere .chip')).toHaveText(['No', 'Sí, en Murcia']);
+  await page.locator('#tripThere .chip', { hasText: 'Sí, en Murcia' }).click();
+  await page.click('#tripGo');
+  await expect(page.locator('#tripSub')).toContainText('Casual 2 días, Elegante 1 día.');
+  await expect(page.locator('#tripSub')).toContainText('Usa también tu ropa de Murcia.');
+  const selects = page.locator('#tripDays select');
+  await expect(selects).toHaveCount(3);
+  expect(await selects.evaluateAll(s => s.map(x => x.value))).toEqual(['casual', 'elegante', 'casual']);
+  await selects.nth(2).selectOption('deporte');
+  await expect(page.locator('#tripSub')).toContainText('Casual 1 día, Elegante 1 día, Deporte 1 día.');
 });

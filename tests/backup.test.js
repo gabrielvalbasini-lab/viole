@@ -11,7 +11,7 @@ test('ida y vuelta conserva prendas, fotos y aprendizaje', () => {
   const json = JSON.stringify(buildBackup([item()], state, new Date('2026-12-06T10:00:00Z')));
   const r = parseBackup(json);
   assert.deepEqual(r.items, [item()]);
-  assert.deepEqual(r.state, { score: { a: 2 }, pair: { 'a~b': -1 }, worn: { a: 123 }, plans: defaultPlans(), favs: [], trip: null, occ: 'trabajo', last: { cat: 'top', warm: 3, occ: ['casual'] } });
+  assert.deepEqual(r.state, { score: { a: 2 }, pair: { 'a~b': -1 }, worn: { a: 123 }, plans: defaultPlans(), favs: [], trip: null, closets: [{ id: 'casa', name: 'Casa' }], here: 'casa', occ: 'trabajo', last: { cat: 'top', warm: 3, occ: ['casual'] } });
   assert.equal(r.skipped, 0);
   assert.ok(!json.includes('theme'));
 });

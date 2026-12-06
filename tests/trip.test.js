@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { planTrip, replanDay, packingList, tripProblem, normTrip, weatherMoved, MAX_TRIP_DAYS } from '../app/js/trip.js';
+import { planTrip, replanDay, packingList, tripProblem, normTrip, weatherMoved, MAX_TRIP_DAYS, fitCounts, stepCount, assignPlans, countPlans } from '../app/js/trip.js';
 import {
   addDays, daysBetween, dateRange, yearsBack, summarizeDay, estimateDays, splitTripDates, archiveURL, tripForecastURL,
 } from '../app/js/weather.js';
@@ -134,7 +134,7 @@ test('viaje guardado: limpia lo que no vale y se olvida pasado un día de la vue
   };
   const ids = new Set(['e1']);
   const t = normTrip(raw, '2026-12-06', ids);
-  assert.deepEqual(t.days, [{ date: '2026-12-12', temp: 17, tempMin: 12, rain: false, est: false, items: ['e1'], why: [] }]);
+  assert.deepEqual(t.days, [{ date: '2026-12-12', occ: 'casual', temp: 17, tempMin: 12, rain: false, est: false, items: ['e1'], why: [] }]);
   assert.deepEqual(t.packed, ['e1']);
   assert.ok(normTrip(raw, '2026-12-14', ids));
   assert.equal(normTrip(raw, '2026-12-15', ids), null);
@@ -159,4 +159,52 @@ test('aunque haya un favorito que gusta mucho, no sale lo mismo todos los días'
     for (let i = 1; i < tops.length; i++) assert.notEqual(tops[i], tops[i - 1], 'la misma parte de arriba dos días seguidos');
     assert.ok(tops.filter(t => t === top.id).length <= 2, 'el favorito como mucho dos veces en cinco días');
   }
+});
+
+test('varios planes: ajustar días, pasar días de un plan a otro y repartirlos', () => {
+  let c = fitCounts([], 4, 'casual');
+  assert.deepEqual(c, [{ occ: 'casual', days: 4 }]);
+  c = stepCount(c, 'elegante', 1, 'casual');
+  assert.deepEqual(c, [{ occ: 'casual', days: 3 }, { occ: 'elegante', days: 1 }]);
+  c = stepCount(c, 'deporte', 1, 'casual');
+  assert.deepEqual(c, [{ occ: 'casual', days: 2 }, { occ: 'elegante', days: 1 }, { occ: 'deporte', days: 1 }]);
+  assert.deepEqual(stepCount(c, 'deporte', -1, 'casual'), [{ occ: 'casual', days: 3 }, { occ: 'elegante', days: 1 }]);
+  // el único plan no se puede quedar sin días
+  assert.deepEqual(stepCount([{ occ: 'casual', days: 2 }], 'casual', -1, 'casual'), [{ occ: 'casual', days: 2 }]);
+  // si el viaje se acorta, se quitan primero de los otros planes
+  assert.deepEqual(fitCounts(c, 2, 'casual'), [{ occ: 'casual', days: 2 }]);
+  assert.deepEqual(fitCounts(c, 3, 'casual'), [{ occ: 'casual', days: 2 }, { occ: 'elegante', days: 1 }]);
+  assert.deepEqual(fitCounts(c, 6, 'casual'), [{ occ: 'casual', days: 4 }, { occ: 'elegante', days: 1 }, { occ: 'deporte', days: 1 }]);
+  const a = assignPlans(5, [{ occ: 'casual', days: 3 }, { occ: 'elegante', days: 1 }, { occ: 'deporte', days: 1 }]);
+  assert.equal(a.length, 5);
+  assert.deepEqual(countPlans(a.map(occ => ({ occ }))).sort((x, y) => x.occ.localeCompare(y.occ)),
+    [{ occ: 'casual', days: 3 }, { occ: 'deporte', days: 1 }, { occ: 'elegante', days: 1 }]);
+  assert.ok(a.indexOf('elegante') > 0 && a.indexOf('elegante') < 4, 'el plan de un día no cae en la ida ni en la vuelta');
+});
+
+test('cada día usa su plan', () => {
+  const all = sampleItems();
+  const byId = new Map(all.map(i => [i.id, i]));
+  const days = [{ ...day('2026-12-12', 18, 14), occ: 'deporte' }, { ...day('2026-12-13', 18, 14), occ: 'elegante' }];
+  const r = planTrip(all, days, base({ names: { deporte: 'Deporte', elegante: 'Elegante' } }));
+  const fits = (d, occ) => d.items.map(id => byId.get(id)).filter(i => i.cat !== 'coat').filter(i => i.occ.includes(occ)).length;
+  assert.ok(fits(r.days[0], 'deporte') >= 2, 'el día de deporte lleva ropa de deporte');
+  assert.ok(fits(r.days[1], 'elegante') >= 2, 'el día elegante lleva ropa elegante');
+  assert.equal(r.days[0].occ, 'deporte');
+});
+
+test('con ropa en el destino, la usa y no la mete en la maleta', () => {
+  const all = sampleItems();
+  const shoesThere = all.filter(i => i.cat === 'shoes').slice(0, 1).map(i => i.id);
+  const bottomsThere = all.filter(i => i.cat === 'bottom').slice(0, 1).map(i => i.id);
+  const there = new Set([...shoesThere, ...bottomsThere]);
+  const days = dateRange('2026-12-12', '2026-12-14').map(d => day(d, 17, 15));
+  let uses = 0;
+  for (let seed = 1; seed <= 10; seed++) {
+    const r = planTrip(all, days, base({ there, rng: mulberry32(seed) }));
+    const list = packingList(r.days, all, there);
+    for (const x of list) assert.equal(x.there, there.has(x.item.id));
+    uses += list.filter(x => x.there).length;
+  }
+  assert.ok(uses >= 10, 'casi siempre usa algo de lo que ya está allí');
 });

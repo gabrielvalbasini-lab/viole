@@ -6,7 +6,9 @@ import { processPhoto, loadBitmap, drawScaled, blobToDataURL, dataURLToBlob } fr
 import { buildBackup, parseBackup, backupFileName } from './backup.js';
 import { preselect } from './color.js';
 import { getPosition, fetchForecast, searchCity, cacheUsable, hhmm, fetchTripWeather, localISO, addDays, splitTripDates } from './weather.js';
-import { planTrip, replanDay, bestForDay, packingList, tripProblem, normTrip, weatherMoved } from './trip.js';
+import { planTrip, replanDay, bestForDay, packingList, tripProblem, normTrip, weatherMoved, fitCounts, stepCount, assignPlans, countPlans, MAX_TRIP_DAYS } from './trip.js';
+import { daysBetween } from './weather.js';
+import { normClosets, addCloset, renameCloset, removeCloset, locOf, itemsIn, validCloset, defaultClosets } from './closets.js';
 import { candidates, pickNext, explain, applyFeedback, markWorn, tempWord } from './engine.js';
 import { detectFromCanvas, pickColor } from './detect.js';
 
@@ -30,10 +32,18 @@ const S = {
   plans: defaultPlans(),
   favs: [],
   trip: null,
+  closets: defaultClosets(),
+  here: 'casa',
 };
-const STATE_KEYS = ['score', 'pair', 'worn', 'occ', 'manualTemp', 'manualRain', 'last', 'theme', 'seeded', 'weatherMode', 'place', 'lastBackup', 'plans', 'favs', 'trip'];
+const STATE_KEYS = ['score', 'pair', 'worn', 'occ', 'manualTemp', 'manualRain', 'last', 'theme', 'seeded', 'weatherMode', 'place', 'lastBackup', 'plans', 'favs', 'trip', 'closets', 'here'];
 const planEntries = () => S.plans.map(p => [p.id, p.name]);
 const planName = id => (S.plans.find(p => p.id === id) || {}).name;
+// Armarios: con uno solo no se ve nada de esto.
+const multi = () => S.closets.length > 1;
+const closetName = id => (S.closets.find(c => c.id === id) || S.closets[0]).name;
+const closetEntries = () => S.closets.map(c => [c.id, c.name]);
+const hereItems = () => itemsIn(S.items, S.here, S.closets);
+let closetView = null; // armario que se ve en Mi armario
 
 let saveT;
 function saveState() {
@@ -161,8 +171,8 @@ const seen = new Set();
 
 function next() {
   const ctx = { ...weatherCtx(), occ: S.occ, occName: planName(S.occ), favs: S.favs, score: S.score, pair: S.pair, worn: S.worn, now: Date.now(), rng: Math.random };
-  const r = candidates(S.items, ctx);
-  if (r.err) { err = r.err; cur = null; notes = []; return renderToday(); }
+  const r = candidates(hereItems(), ctx);
+  if (r.err) { err = multi() ? r.err.replace(/\.$/, ` en ${closetName(S.here)}.`) : r.err; cur = null; notes = []; return renderToday(); }
   err = null;
   notes = r.notes;
   cur = (!seen.size && tripToday()) || pickNext(r.list, seen);
@@ -403,15 +413,20 @@ function renderOcc() {
 let filter = 'all';
 function renderCloset() {
   mkChips($('#filterChips'), [['all', 'Todo'], ...SHOW_ORDER.map(c => [c, SHORT[c]])], v => filter === v, v => { filter = v; renderCloset(); });
-  const list = S.items
+  closetView = validCloset(closetView || S.here, S.closets);
+  $('#closetViewRow').hidden = !multi();
+  if (multi()) mkChips($('#closetSeg'), closetEntries(), v => closetView === v, v => { closetView = v; renderCloset(); });
+  const mine = multi() ? itemsIn(S.items, closetView, S.closets) : S.items;
+  const list = mine
     .filter(i => filter === 'all' || i.cat === filter)
     .sort((a, b) => SHOW_ORDER.indexOf(a.cat) - SHOW_ORDER.indexOf(b.cat) || (b.createdAt || 0) - (a.createdAt || 0));
-  $('#closetTitle').textContent = 'Prendas (' + S.items.length + ')';
+  $('#closetTitle').textContent = multi() ? `Prendas en ${closetName(closetView)} (${mine.length})` : 'Prendas (' + S.items.length + ')';
   $('#grid').innerHTML = list.length
     ? list.map(i => tile(i, `data-edit="${esc(i.id)}" aria-label="Editar ${esc(i.name)}"`)).join('')
     : '<p class="empty">No hay prendas de este tipo todavía.</p>';
   $('#exNotice').hidden = !S.items.some(i => i.example);
   renderPlans();
+  renderClosets();
   renderFavs();
   $('#backupLast').textContent = S.lastBackup
     ? 'Última copia: ' + new Date(S.lastBackup).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }) + '.'
@@ -554,10 +569,81 @@ function renderPlans() {
       <button class="btn small" type="button" data-del="${esc(p.id)}" ${S.plans.length < 2 ? 'disabled' : ''}>${planDel === p.id ? 'Toca otra vez' : 'Quitar'}</button>
     </div>`).join('');
 }
+/* ---------- armarios ---------- */
+function renderHere() {
+  $('#hereRow').hidden = !multi();
+  if (multi()) mkChips($('#hereSeg'), closetEntries(), v => S.here === v, v => { S.here = v; saveState(); seen.clear(); next(); });
+}
+let closetDel = null;
+function renderClosets() {
+  $('#closetList').innerHTML = S.closets.map(c => `
+    <div class="plan-row">
+      <input class="field" type="text" maxlength="20" value="${esc(c.name)}" data-cid="${esc(c.id)}" aria-label="Nombre del armario ${esc(c.name)}">
+      <span class="note">${itemsIn(S.items, c.id, S.closets).length}</span>
+      <button class="btn small" type="button" data-cdel="${esc(c.id)}" ${S.closets.length < 2 ? 'disabled' : ''}>${closetDel === c.id ? 'Toca otra vez' : 'Quitar'}</button>
+    </div>`).join('');
+}
+function closetsChanged() {
+  S.here = validCloset(S.here, S.closets);
+  if (S.trip) {
+    S.trip.from = validCloset(S.trip.from, S.closets);
+    if (S.trip.there && !S.closets.some(c => c.id === S.trip.there)) S.trip.there = null;
+  }
+  saveState();
+  renderHere();
+  renderClosets();
+  renderCloset();
+  itemsChanged();
+}
+$('#closetList').addEventListener('change', e => {
+  const id = e.target.dataset.cid;
+  if (!id) return;
+  const r = renameCloset(S.closets, id, e.target.value);
+  if (r.err) { toast(r.err); renderClosets(); return; }
+  S.closets = r.closets;
+  closetsChanged();
+  toast('Armario renombrado.');
+});
+$('#closetList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.cid) e.target.blur(); });
+$('#closetList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-cdel]');
+  if (!b) return;
+  const id = b.dataset.cdel;
+  if (closetDel !== id) { closetDel = id; renderClosets(); return; }
+  closetDel = null;
+  const name = closetName(id);
+  const r = removeCloset(S.closets, S.items, id);
+  if (r.err) { toast(r.err); renderClosets(); return; }
+  try { if (r.changed.length) await db.putItems(r.changed); } catch (err) { toast('No se pudo guardar. Revisa el espacio libre del móvil.'); return; }
+  const byId = new Map(r.changed.map(i => [i.id, i]));
+  S.items = S.items.map(i => byId.get(i.id) || i);
+  S.closets = r.closets;
+  closetsChanged();
+  toast(r.changed.length ? `${name} quitado. Su ropa pasa a ${r.fallback.name}.` : `${name} quitado.`);
+});
+$('#closetForm').onsubmit = e => {
+  e.preventDefault();
+  const r = addCloset(S.closets, $('#closetInput').value, uid());
+  if (r.err) { toast(r.err); return; }
+  const first = S.closets.length === 1;
+  S.closets = r.closets;
+  $('#closetInput').value = '';
+  closetsChanged();
+  toast(first ? 'Armario añadido. Pon nombre al primero, por ejemplo Madrid, y elige en cada prenda dónde está.' : 'Armario añadido.');
+};
+
+// Si se quita un plan que usaba algún día del viaje, ese día pasa al primer plan.
+function fixTripPlans() {
+  if (!S.trip) return;
+  const ok = id => S.plans.some(p => p.id === id);
+  for (const d of S.trip.days) if (!ok(d.occ)) d.occ = S.plans[0].id;
+  if (!ok(S.trip.occ)) S.trip.occ = S.plans[0].id;
+}
 function plansChanged() {
   if (!S.plans.some(p => p.id === S.occ)) S.occ = S.plans[0].id;
   S.last.occ = S.last.occ.filter(o => S.plans.some(p => p.id === o));
   if (!S.last.occ.length) S.last.occ = [S.plans[0].id];
+  fixTripPlans();
   saveState();
   renderOcc();
   renderPlans();
@@ -609,7 +695,7 @@ let pendingDelete = false;
 function blankDraft() {
   return {
     id: uid(), isNew: true, name: '', cat: S.last.cat, colors: [], pattern: false,
-    warm: S.last.warm, occ: [...S.last.occ], photo: null, thumb: null, canvas: null, sugg: [], example: false,
+    warm: S.last.warm, occ: [...S.last.occ], loc: validCloset(closetView || S.here, S.closets), photo: null, thumb: null, canvas: null, sugg: [], example: false,
   };
 }
 
@@ -663,6 +749,8 @@ function renderForm() {
   mkChips($('#fOcc'), planEntries(), v => draft.occ.includes(v), v => {
     draft.occ = draft.occ.includes(v) ? draft.occ.filter(x => x !== v) : [...draft.occ, v];
   });
+  $('#fLocBox').hidden = !multi();
+  mkChips($('#fLoc'), closetEntries(), v => draft.loc === v, v => { draft.loc = v; });
   $('#fPattern').checked = draft.pattern;
   $('#fName').value = draft.name;
   $('#fCancel').textContent = queue.length ? 'Saltar' : 'Cancelar';
@@ -732,7 +820,7 @@ async function nextInQueue() {
 
 async function openEdit(it) {
   queue = []; queueTotal = 0; queueDone = 0;
-  draft = { ...it, colors: [...it.colors], occ: [...it.occ], isNew: false, canvas: null, sugg: [] };
+  draft = { ...it, loc: locOf(it, S.closets), colors: [...it.colors], occ: [...it.occ], isNew: false, canvas: null, sugg: [] };
   if (it.photo) {
     try { draft.canvas = drawScaled(await loadBitmap(it.photo), 800); analyzeDraft(false); } catch (e) { draft.canvas = null; }
   }
@@ -764,7 +852,7 @@ $('#itemForm').onsubmit = async e => {
   const nm = draft.name.trim() || (SHORT[draft.cat] + ' ' + (draft.pattern ? 'estampado' : draft.colors[0]));
   const item = {
     id: draft.id, name: nm, cat: draft.cat, colors: draft.colors.slice(0, MAX_COLORS), pattern: draft.pattern,
-    warm: draft.warm, occ: draft.occ, photo: draft.photo, thumb: draft.thumb, example: !!draft.example,
+    warm: draft.warm, occ: draft.occ, loc: validCloset(draft.loc, S.closets), photo: draft.photo, thumb: draft.thumb, example: !!draft.example,
     createdAt: draft.createdAt || Date.now(),
   };
   try {
@@ -864,8 +952,12 @@ $('#importFile').onchange = async e => {
       S.items = items;
       Object.assign(S, parsed.state);
       S.seeded = true;
+      S.closets = normClosets(S.closets);
+      S.here = validCloset(S.here, S.closets);
       saveState();
+      renderHere();
       renderOcc();
+      renderTripRow();
       renderCloset();
       itemsChanged();
       bStatus(`Armario recuperado: ${items.length} prendas.`);
@@ -887,7 +979,18 @@ function rangeLabel(a, b) {
   return `Del ${da.toLocaleDateString('es-ES', MONTH)} al ${db2.toLocaleDateString('es-ES', MONTH)}`;
 }
 const dayLabel = iso => cap(isoDate(iso).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', timeZone: 'UTC' }));
-const tripBase = () => ({ occ: S.trip.occ, occName: planName(S.trip.occ), favs: S.favs, score: S.score, pair: S.pair, rng: Math.random });
+// Ropa del viaje: la del armario de salida y, si hay, la que ya está en el destino.
+function tripThere() { return S.trip && S.trip.there && multi() ? new Set(itemsIn(S.items, S.trip.there, S.closets).map(i => i.id)) : new Set(); }
+function tripPool() {
+  if (!multi() || !S.trip) return S.items;
+  const from = validCloset(S.trip.from, S.closets), there = S.trip.there;
+  return S.items.filter(i => { const l = locOf(i, S.closets); return l === from || l === there; });
+}
+const tripBase = () => ({ there: tripThere(), occ: S.trip.occ, names: Object.fromEntries(S.plans.map(p => [p.id, p.name])), favs: S.favs, score: S.score, pair: S.pair, rng: Math.random });
+const daysWord = n => (n === 1 ? '1 día' : n + ' días');
+const plansSummary = days => countPlans(days).map(x => `${planName(x.occ) || 'Casual'} ${daysWord(x.days)}`).join(', ');
+// El plan con más días es el principal: recibe los días que se quitan a otros.
+const mainPlan = counts => [...counts].sort((a, b) => b.days - a.days)[0]?.occ;
 const byIdNow = () => new Map(S.items.map(i => [i.id, i]));
 
 let tripDraft = null, tripBusy = false, tripDel = false, tripSeen = [];
@@ -909,8 +1012,8 @@ function openTripForm() {
   const today = localISO();
   const t = S.trip;
   tripDraft = t
-    ? { place: t.place, start: t.start < today ? today : t.start, end: t.end, occ: t.occ }
-    : { place: null, start: addDays(today, 1), end: addDays(today, 3), occ: S.occ };
+    ? { there: t.there || '', place: t.place, start: t.start < today ? today : t.start, end: t.end, counts: countPlans(t.days), main: mainPlan(countPlans(t.days)) || t.occ }
+    : { there: '', place: null, start: addDays(today, 1), end: addDays(today, 3), counts: [], main: S.occ };
   tripDel = false;
   $('#tripTitle').textContent = t ? 'Cambiar viaje' : 'Preparar un viaje';
   $('#tripForm').hidden = false;
@@ -922,8 +1025,41 @@ function openTripForm() {
   $('#tripEnd').value = tripDraft.end;
   $('#tripStatus').textContent = '';
   $('#tripCancel').hidden = !t;
-  mkChips($('#tripOcc'), planEntries(), v => tripDraft.occ === v, v => { tripDraft.occ = v; });
+  renderTripPlans();
+  // Ropa en el destino: solo con más de un armario.
+  const others = S.closets.filter(c => c.id !== S.here);
+  $('#tripThereBox').hidden = !multi();
+  if (multi()) mkChips($('#tripThere'), [['', 'No'], ...others.map(c => [c.id, 'Sí, en ' + c.name])], v => tripDraft.there === v, v => { tripDraft.there = v; });
 }
+
+// Días por plan: cada plan con su número de días; la suma es siempre la duración del viaje.
+function tripLength() {
+  const a = $('#tripStart').value, b = $('#tripEnd').value;
+  if (!a || !b || b < a) return 0;
+  return Math.min(daysBetween(a, b) + 1, MAX_TRIP_DAYS);
+}
+function renderTripPlans() {
+  if (!tripDraft) return;
+  const n = tripLength();
+  if (!S.plans.some(p => p.id === tripDraft.main)) tripDraft.main = S.plans[0].id;
+  tripDraft.counts = fitCounts(tripDraft.counts.filter(x => S.plans.some(p => p.id === x.occ)), n, tripDraft.main);
+  const days = occ => (tripDraft.counts.find(x => x.occ === occ) || { days: 0 }).days;
+  $('#tripPlans').innerHTML = `<div class="group plan-count">${S.plans.map(p => {
+    const d = days(p.id);
+    return `<div class="pc-row${d ? ' on' : ''}"><span class="pc-name">${esc(p.name)}</span>
+      <button type="button" class="pc-btn" data-step="-1" data-occ="${esc(p.id)}" aria-label="Un día menos de ${esc(p.name)}" ${d ? '' : 'disabled'}>−</button>
+      <span class="pc-n" aria-label="${esc(daysWord(d))} de ${esc(p.name)}">${d}</span>
+      <button type="button" class="pc-btn" data-step="1" data-occ="${esc(p.id)}" aria-label="Un día más de ${esc(p.name)}" ${n && d < n ? '' : 'disabled'}>+</button></div>`;
+  }).join('')}</div>
+  <p class="note">${n ? `${daysWord(n)} en total. ` : ''}Toca + para darle días a otro plan. Después puedes cambiar el plan de cada día.</p>`;
+}
+$('#tripPlans').addEventListener('click', e => {
+  const b = e.target.closest('[data-step]');
+  if (!b || !tripDraft) return;
+  tripDraft.counts = stepCount(tripDraft.counts, b.dataset.occ, +b.dataset.step, tripDraft.main);
+  renderTripPlans();
+});
+for (const id of ['#tripStart', '#tripEnd']) $(id).addEventListener('change', renderTripPlans);
 const placeChosen = p => `<p class="note">Destino: ${esc(p.name)}${p.detail ? ', ' + esc(p.detail) : ''}.</p>`;
 
 async function tripSearch() {
@@ -973,8 +1109,11 @@ $('#tripForm').onsubmit = async e => {
   try {
     const days = await fetchTripWeather(tripDraft.place, tripDraft.start, tripDraft.end);
     const old = S.trip;
-    S.trip = { place: tripDraft.place, start: tripDraft.start, end: tripDraft.end, occ: tripDraft.occ, days: [], packed: [], updatedAt: Date.now() };
-    const r = planTrip(S.items, days, tripBase());
+    const counts = fitCounts(tripDraft.counts, days.length, tripDraft.main);
+    const occs = assignPlans(days.length, counts);
+    days.forEach((d, i) => { d.occ = occs[i] || tripDraft.main; });
+    S.trip = { from: S.here, there: multi() && tripDraft.there ? tripDraft.there : null, place: tripDraft.place, start: tripDraft.start, end: tripDraft.end, occ: mainPlan(counts) || tripDraft.main, days: [], packed: [], updatedAt: Date.now() };
+    const r = planTrip(tripPool(), days, tripBase());
     if (r.err) { S.trip = old; st.textContent = r.err; return; }
     S.trip.days = r.days;
     const used = new Set(r.days.flatMap(d => d.items));
@@ -1000,11 +1139,12 @@ function renderTripOut() {
   $('#tripForm').hidden = true;
   $('#tripOut').hidden = false;
   $('#tripTitle').textContent = 'Viaje a ' + t.place.name;
-  $('#tripSub').textContent = `${rangeLabel(t.start, t.end)}. Plan: ${planName(t.occ) || 'Casual'}.`;
+  $('#tripSub').textContent = `${rangeLabel(t.start, t.end)}. ${plansSummary(t.days)}.` + (t.there && multi() ? ` Usa también tu ropa de ${closetName(t.there)}.` : '');
   const est = t.days.some(d => d.est);
   $('#tripEst').hidden = !est;
   $('#tripEst').textContent = 'Aún falta para el viaje: los días marcados como aproximado usan el tiempo de esas fechas en los últimos años. Se actualizará con la previsión cuando falten menos de 16 días.';
-  const list = packingList(t.days, S.items);
+  const all = packingList(t.days, S.items, tripThere());
+  const list = all.filter(x => !x.there), already = all.filter(x => x.there);
   const packed = new Set(t.packed);
   const done = list.filter(x => packed.has(x.item.id)).length;
   $('#tripBag').innerHTML = `
@@ -1012,13 +1152,16 @@ function renderTripOut() {
     <div class="bag">${list.map(({ item, times }) => `
       <label class="bag-row"><input class="vh" type="checkbox" data-pack="${esc(item.id)}" ${packed.has(item.id) ? 'checked' : ''}>
         ${mini(item)}<span class="nm">${esc(item.name)}<small>${times === 1 ? '1 día' : times + ' días'}</small></span><span class="check">${CHECK}</span></label>`).join('')}
-    </div>`;
+    </div>
+    ${already.length ? `<span class="lbl bag-there">Ya está en ${esc(closetName(t.there))}</span><div class="bag">${already.map(({ item, times }) => `
+      <div class="bag-row there">${mini(item)}<span class="nm">${esc(item.name)}<small>${daysWord(times)}</small></span></div>`).join('')}</div>` : ''}`;
   const by = byIdNow();
   $('#tripDays').innerHTML = t.days.map((d, i) => {
     const items = d.items.map(id => by.get(id)).filter(Boolean).sort((a, b) => SHOW_ORDER.indexOf(a.cat) - SHOW_ORDER.indexOf(b.cat));
     const wx = `${d.temp}°${d.tempMin !== d.temp ? ', mínima ' + d.tempMin + '°' : ''}${d.rain ? ', lluvia' : ''}${d.est ? ', aproximado' : ''}`;
     return `<div class="card day">
       <div class="card-head"><h3>${esc(dayLabel(d.date))}</h3><span class="day-wx">${esc(wx)}</span></div>
+      <label class="day-plan"><span>Plan</span><select data-plan-day="${i}" aria-label="Plan del ${esc(dayLabel(d.date).toLowerCase())}">${S.plans.map(p => `<option value="${esc(p.id)}" ${p.id === d.occ ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
       <div class="outfit n${items.length}">${items.map(it => tile(it, 'tabindex="-1"', true)).join('')}</div>
       <div class="day-foot"><p class="note">${esc(explain({ why: d.why || [] }))}</p><button class="btn small" type="button" data-other="${i}">Otra</button></div>
     </div>`;
@@ -1036,12 +1179,29 @@ $('#tripBag').addEventListener('change', e => {
   const n = $('#tripBag').querySelectorAll('input:checked').length;
   $('#bagCount').textContent = `${n} de ${$('#tripBag').querySelectorAll('input').length} metidas`;
 });
+// Cambiar el plan de un día: se busca otro outfit para ese día.
+$('#tripDays').addEventListener('change', e => {
+  const sel = e.target.closest('[data-plan-day]');
+  if (!sel || !S.trip) return;
+  const i = +sel.dataset.planDay;
+  S.trip.days[i] = { ...S.trip.days[i], occ: sel.value };
+  const r = bestForDay(tripPool(), S.trip, i, tripBase());
+  if (r.err) { toast(r.err); return; }
+  S.trip.days[i].items = r.items;
+  S.trip.days[i].why = r.why;
+  tripSeen[i] = new Set();
+  const used = new Set(S.trip.days.flatMap(d => d.items));
+  S.trip.packed = S.trip.packed.filter(id => used.has(id));
+  saveState();
+  renderTripOut();
+  if (S.trip.days[i].date === localISO()) { seen.clear(); next(); }
+});
 $('#tripDays').addEventListener('click', e => {
   const b = e.target.closest('[data-other]');
   if (!b || !S.trip) return;
   const i = +b.dataset.other;
   tripSeen[i] = tripSeen[i] || new Set();
-  const r = replanDay(S.items, S.trip, i, tripBase(), tripSeen[i]);
+  const r = replanDay(tripPool(), S.trip, i, tripBase(), tripSeen[i]);
   if (r.err) { toast(r.err); return; }
   S.trip.days[i] = { ...S.trip.days[i], items: r.items, why: r.why };
   const used = new Set(S.trip.days.flatMap(d => d.items));
@@ -1084,7 +1244,7 @@ async function refreshTrip() {
       const moved = weatherMoved(d, n);
       t.days[i] = { ...d, temp: n.temp, tempMin: n.tempMin, rain: n.rain, est: n.est };
       if (moved) {
-        const r = bestForDay(S.items, t, i, tripBase());
+        const r = bestForDay(tripPool(), t, i, tripBase());
         if (!r.err) { t.days[i].items = r.items; t.days[i].why = r.why; changed++; }
       }
     });
@@ -1109,6 +1269,7 @@ function showTab(w) {
   }
   $('#viewTrip').hidden = w !== 'trip';
   if (w === 'today') renderTripRow();
+  if (w === 'closet') closetView = S.here;
   if (w === 'closet' || w === 'favs' || w === 'settings') renderCloset();
   if (w === 'settings') renderTheme();
   window.scrollTo(0, 0);
@@ -1121,6 +1282,8 @@ async function boot() {
     const st = await db.get('state');
     if (st) STATE_KEYS.forEach(k => { if (st[k] !== undefined) S[k] = st[k]; });
     S.plans = normPlans(S.plans);
+    S.closets = normClosets(S.closets);
+    S.here = validCloset(S.here, S.closets);
     if (!S.plans.some(p => p.id === S.occ)) S.occ = S.plans[0].id;
     S.items = await db.allItems();
     // Antes el jersey y la sudadera de ejemplo eran partes de arriba.
@@ -1128,6 +1291,7 @@ async function boot() {
     if (moved.length) { moved.forEach(i => { i.cat = 'mid'; }); await db.putItems(moved); }
     S.favs = normFavs(S.favs, new Map(S.items.map(i => [i.id, i])));
     S.trip = normTrip(S.trip, localISO(), new Set(S.items.map(i => i.id)));
+    fixTripPlans();
     if (!S.seeded) {
       const ex = sampleItems();
       await db.putItems(ex);
@@ -1142,6 +1306,7 @@ async function boot() {
   applyTheme();
   renderDate();
   askPersist();
+  renderHere();
   renderOcc();
   renderTripRow();
   await loadCachedWeather();

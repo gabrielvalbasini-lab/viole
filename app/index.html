@@ -41,6 +41,7 @@
   </header>
 
   <section id="viewToday" class="view" role="tabpanel" aria-labelledby="tabToday">
+    <div class="here-row" id="hereRow" hidden><span>Estoy en</span><div class="seg" id="hereSeg" role="group" aria-label="Dónde estás"></div></div>
     <div class="plans bar" id="occChips" role="group" aria-label="Plan de hoy"></div>
     <h2 class="sec">Outfit de hoy</h2>
     <div class="card" id="outfitCard">
@@ -90,7 +91,8 @@
         <div><label class="lbl" for="tripStart">Ida</label><input class="field" type="date" id="tripStart"></div>
         <div><label class="lbl" for="tripEnd">Vuelta</label><input class="field" type="date" id="tripEnd"></div>
       </div>
-      <div><span class="lbl">Plan</span><div class="row" id="tripOcc"></div></div>
+      <div><span class="lbl">Planes</span><div id="tripPlans"></div></div>
+      <div id="tripThereBox" hidden><span class="lbl">¿Tienes ropa allí?</span><div class="row" id="tripThere"></div></div>
       <p class="status" id="tripStatus" role="status"></p>
       <div class="btns">
         <button class="btn" type="button" id="tripCancel">Cancelar</button>
@@ -115,6 +117,7 @@
       <p>Las prendas de ejemplo sirven para ver cómo funciona. Quítalas cuando hayas añadido las tuyas.</p>
       <button class="btn small" id="clearEx" type="button">Quitar ejemplos</button>
     </div>
+    <div class="here-row" id="closetViewRow" hidden><span>Armario</span><div class="seg" id="closetSeg" role="group" aria-label="Qué armario ver"></div></div>
     <h2 class="sec">Añadir prendas</h2>
     <div class="card" id="addCard">
       <div id="addStart" class="stack">
@@ -142,6 +145,7 @@
         </div>
         <div><span class="lbl">Abrigo</span><div class="seg" id="fWarm"></div></div>
         <div><span class="lbl">Sirve para</span><div class="row" id="fOcc"></div></div>
+        <div id="fLocBox" hidden><span class="lbl">Dónde está</span><div class="row" id="fLoc"></div></div>
         <div><label class="lbl" for="fName">Nombre (opcional)</label>
           <input class="field" id="fName" type="text" maxlength="40" placeholder="Por ejemplo: jersey gris"></div>
         <div class="btns">
@@ -184,6 +188,15 @@
     <h2 class="sec">Aspecto</h2>
     <div class="card">
       <div class="seg" id="themeSeg" role="group" aria-label="Aspecto"></div>
+    </div>
+    <h2 class="sec">Armarios</h2>
+    <div class="card" id="closetsCard">
+      <p class="note">Si tienes ropa en dos sitios, por ejemplo en Madrid y en Murcia, crea un armario para cada uno. Hoy te propone solo la ropa del armario donde estás.</p>
+      <div class="group plan-list" id="closetList"></div>
+      <form class="search" id="closetForm">
+        <input class="field" id="closetInput" type="text" maxlength="20" autocomplete="off" placeholder="Nuevo armario" aria-label="Nombre del nuevo armario">
+        <button class="btn small" type="submit">Añadir</button>
+      </form>
     </div>
     <h2 class="sec">Planes</h2>
     <div class="card" id="plansCard">

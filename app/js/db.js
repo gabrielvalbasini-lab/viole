@@ -38,6 +38,8 @@ export const db = {
   deleteItem: id => run('items', 'readwrite', st => st.delete(id)),
   putItems: items => run('items', 'readwrite', st => { items.forEach(i => st.put(i)); }),
   clearItems: () => run('items', 'readwrite', st => st.clear()),
+  // Borra y escribe en una sola transacción: si algo falla, no cambia nada.
+  replaceItems: items => run('items', 'readwrite', st => { st.clear(); items.forEach(i => st.put(i)); }),
   get: key => run('kv', 'readonly', st => st.get(key)),
   set: (key, val) => run('kv', 'readwrite', st => st.put(val, key)),
 };

@@ -1,6 +1,7 @@
 import { CATS, SHORT, SHOW_ORDER, OCC, WARM, COLORS, SIL, sampleItems } from './catalog.js';
 import { db, askPersist } from './db.js';
-import { processPhoto, loadBitmap, drawScaled } from './image.js';
+import { processPhoto, loadBitmap, drawScaled, blobToDataURL, dataURLToBlob } from './image.js';
+import { buildBackup, parseBackup, backupFileName } from './backup.js';
 import { preselect } from './color.js';
 import { getPosition, fetchForecast, searchCity, cacheUsable, hhmm } from './weather.js';
 import { candidates, pickNext, explain, applyFeedback, markWorn, tempWord } from './engine.js';
@@ -22,8 +23,9 @@ const S = {
   seeded: false,
   weatherMode: 'auto',
   place: null,
+  lastBackup: 0,
 };
-const STATE_KEYS = ['score', 'pair', 'worn', 'occ', 'manualTemp', 'manualRain', 'last', 'theme', 'seeded', 'weatherMode', 'place'];
+const STATE_KEYS = ['score', 'pair', 'worn', 'occ', 'manualTemp', 'manualRain', 'last', 'theme', 'seeded', 'weatherMode', 'place', 'lastBackup'];
 
 let saveT;
 function saveState() {
@@ -325,6 +327,9 @@ function renderCloset() {
     ? list.map(i => tile(i, `data-edit="${esc(i.id)}" aria-label="Editar ${esc(i.name)}"`)).join('')
     : '<p class="empty">No hay prendas de este tipo todavía.</p>';
   $('#clearEx').hidden = !S.items.some(i => i.example);
+  $('#backupLast').textContent = S.lastBackup
+    ? 'Última copia: ' + new Date(S.lastBackup).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }) + '.'
+    : 'Aún no has guardado ninguna copia.';
 }
 $('#grid').onclick = e => {
   const b = e.target.closest('[data-edit]');
@@ -546,6 +551,73 @@ $('#fDelete').onclick = async () => {
 };
 
 function itemsChanged() { seen.clear(); next(); }
+
+/* ---------- copia de seguridad ---------- */
+const bStatus = t => { $('#backupStatus').textContent = t; };
+
+$('#exportBtn').onclick = async () => {
+  bStatus('Preparando la copia.');
+  try {
+    const items = [];
+    for (const i of S.items) {
+      items.push({ ...i, photo: i.photo ? await blobToDataURL(i.photo) : null, thumb: i.thumb ? await blobToDataURL(i.thumb) : null });
+    }
+    const blob = new Blob([JSON.stringify(buildBackup(items, S))], { type: 'application/json' });
+    const name = backupFileName();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    S.lastBackup = Date.now();
+    saveState();
+    renderCloset();
+    bStatus(`Copia lista: ${name}, ${S.items.length} prendas, ${blob.size < 1048576 ? Math.max(1, Math.round(blob.size / 1024)) + ' KB' : (blob.size / 1048576).toFixed(1).replace('.', ',') + ' MB'}. Guárdala fuera del móvil, por ejemplo en tu nube o por correo.`);
+  } catch (e) {
+    bStatus('No se pudo preparar la copia.');
+  }
+};
+
+$('#importFile').onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  let parsed;
+  try {
+    parsed = parseBackup(await f.text());
+  } catch (err) {
+    bStatus(err.message);
+    return;
+  }
+  const box = $('#backupStatus');
+  box.innerHTML = `La copia tiene ${parsed.items.length} prendas${parsed.skipped ? ` (${parsed.skipped} no se pueden leer)` : ''}. Sustituirá tu armario actual de ${S.items.length} prendas.
+    <span class="btns" style="margin-top:10px"><button class="btn" type="button" id="impNo">Cancelar</button><button class="btn primary" type="button" id="impYes">Sustituir</button></span>`;
+  $('#impNo').onclick = () => bStatus('');
+  $('#impYes').onclick = async () => {
+    bStatus('Recuperando.');
+    try {
+      const items = [];
+      for (const i of parsed.items) {
+        items.push({ ...i, photo: i.photo ? await dataURLToBlob(i.photo) : null, thumb: i.thumb ? await dataURLToBlob(i.thumb) : null });
+      }
+      await db.replaceItems(items);
+      S.items.forEach(i => forgetURL(i.id));
+      S.items = items;
+      Object.assign(S, parsed.state);
+      S.seeded = true;
+      saveState();
+      renderOcc();
+      renderCloset();
+      itemsChanged();
+      bStatus(`Armario recuperado: ${items.length} prendas.`);
+    } catch (err) {
+      bStatus('No se pudo recuperar la copia. Tu armario no ha cambiado.');
+    }
+  };
+};
 
 /* ---------- pestañas ---------- */
 function showTab(w) {
